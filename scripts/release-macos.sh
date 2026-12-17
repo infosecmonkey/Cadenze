@@ -155,5 +155,5 @@ echo "latest.json covers: $(node -p "Object.keys(require('./$OUT/latest.json').p
 FILES=("$PKG" "$PKG.sig" "$OUT/latest.json")
 [[ "$REPACK" == "1" ]] || FILES=("$DMG" "${FILES[@]}")
 gh release upload "$TAG" -R "$REPO" --clobber "${FILES[@]}"
-echo "Uploaded to the draft release $TAG. Check it, then publish it on GitHub:"
+echo "Uploaded to the $TAG release. If it's still a draft, check it, then publish it on GitHub:"
 echo "  https://github.com/$REPO/releases"
