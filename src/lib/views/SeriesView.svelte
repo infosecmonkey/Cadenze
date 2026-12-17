@@ -35,6 +35,8 @@
   let distribution = $state<SeriesDistribution[]>([]);
   let meetings = $state<Meeting[]>([]);
   let editing = $state(false);
+  /** Making a one-off meeting into a series. */
+  let converting = $state(false);
   let deleting = $state(false);
   let editingPeople = $state(false);
   let addingMeeting = $state(false);
@@ -106,16 +108,35 @@
   <div class="page">
     <PageHeader title={series.name}>
       {#snippet subtitle()}
-        <span class="chip">{cadenceLabel(series!.cadence)}</span>
-        <span>{meetings.length} meetings</span>
+        {#if series!.one_off}
+          <span class="chip">One-off meeting</span>
+          {#if meetings[0]}<span>{formatDateTime(meetings[0].scheduled_at)}</span>{/if}
+        {:else}
+          <span class="chip">{cadenceLabel(series!.cadence)}</span>
+          <span>{meetings.length} meetings</span>
+        {/if}
         {#if owner}<span>· Owner: {owner}</span>{/if}
       {/snippet}
       {#snippet actions()}
         <button class="btn" onclick={() => (csvOpen = true)} title="Import tasks from a CSV file">Import CSV</button>
-        <button class="btn" onclick={() => exportBundleTo({ kind: 'Series', id: seriesId }, series!.name)} title="Export this series as a .cadenze bundle for a colleague">Export…</button>
-        <button class="btn" onclick={() => (editing = true)}><Icon name="pencil" /> Edit</button>
-        <button class="btn btn-primary" onclick={() => (addingMeeting = true)}><Icon name="plus" /> New meeting</button>
-        <button class="btn btn-ghost btn-icon text-danger" aria-label="Delete series" title="Delete series" onclick={() => (deleting = true)}>
+        <button class="btn" onclick={() => exportBundleTo({ kind: 'Series', id: seriesId }, series!.name)} title="Export as a .cadenze bundle for a colleague">Export…</button>
+        {#if series!.one_off}
+          <button class="btn" onclick={() => (converting = true)} title="Turn this meeting into the first meeting of a series; its open tasks carry forward">
+            <Icon name="series" /> Make it a series
+          </button>
+          {#each meetings.slice(0, 1) as first (first.id)}
+            <button class="btn btn-primary" onclick={() => nav.go({ kind: 'meeting', meetingId: first.id })}>Open meeting <Icon name="arrow" size={13} /></button>
+          {/each}
+        {:else}
+          <button class="btn" onclick={() => (editing = true)}><Icon name="pencil" /> Edit</button>
+          <button class="btn btn-primary" onclick={() => (addingMeeting = true)}><Icon name="plus" /> New meeting</button>
+        {/if}
+        <button
+          class="btn btn-ghost btn-icon text-danger"
+          aria-label={series!.one_off ? 'Delete meeting' : 'Delete series'}
+          title={series!.one_off ? 'Delete meeting' : 'Delete series'}
+          onclick={() => (deleting = true)}
+        >
           <Icon name="trash" />
         </button>
       {/snippet}
@@ -131,7 +152,7 @@
           <button class="btn" onclick={() => (editingPeople = true)}>Manage people</button>
         </div>
         {#if people.length === 0}
-          <p class="text-sm text-subtle">No stakeholders yet. Use “Manage people” to pick contacts for this series.</p>
+          <p class="text-sm text-subtle">No stakeholders yet. Use “Manage people” to pick contacts for this {series.one_off ? 'meeting' : 'series'}.</p>
         {:else}
           <div class="grid grid-cols-3 gap-5">
             {#each people as g (g.team)}
@@ -206,12 +227,13 @@
           </ul>
         {:else}
           <p class="text-sm text-subtle">
-            Working groups for this series, like “Server Team” or “Security Team”, with people from any side. A task can go to a
+            Working groups for this {series.one_off ? 'meeting' : 'series'}, like “Server Team” or “Security Team”, with people from any side. A task can go to a
             team, and everyone in it gets it in their action items.
           </p>
         {/if}
       </section>
 
+      {#if !series.one_off}
       <section class="card col-span-2">
         <div class="mb-3 flex items-center justify-between">
           <h2 class="card-title"><Icon name="meetings" /> Meetings</h2>
@@ -237,6 +259,7 @@
           </ul>
         {/if}
       </section>
+      {/if}
     </div>
   </div>
 
@@ -248,6 +271,17 @@
       series = s;
       await nav.refresh();
       toast.success('Series saved');
+    }}
+  />
+  <SeriesForm
+    bind:open={converting}
+    customerId={series.customer_id}
+    {series}
+    convert
+    onsaved={async (s) => {
+      series = s;
+      await nav.refresh();
+      toast.success(`${s.name} is now a series`);
     }}
   />
   <PeopleForm
@@ -290,7 +324,9 @@
   <ConfirmDialog
     bind:open={deleting}
     title="Delete {series.name}?"
-    description="This removes the series and all of its meetings. Contacts are kept."
+    description={series.one_off
+      ? 'This removes the meeting with its tasks, notes, decisions and minutes. Contacts are kept.'
+      : 'This removes the series and all of its meetings. Contacts are kept.'}
     onconfirm={remove}
   />
 {/if}

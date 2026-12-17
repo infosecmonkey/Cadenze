@@ -515,3 +515,11 @@ Two questions from Phase 1 got no answer, so I used the safer default for each. 
 - **Release notes:** the workflow uses `docs/releases/<tag>.md` as the release body, the same file the Mac script uses.
 - **0.2.0 installs:** Windows and Linux copies of 0.2.0 already contain the updater and the public key, so they pick up the first release that has their entries.
 
+## One-off meetings (2026-12-17)
+
+- **What:** a meeting that isn't part of a series. Your choices: it belongs to a customer; it shows in a "One-off meetings" folder under the customer in the sidebar (newest first, older ones folded by year like a series' meetings) and in a list on the customer page; its open tasks stay with it and show on the customer, and **Make it a series** turns it into the first meeting of a new series so they carry forward.
+- **How:** each one-off keeps a hidden series of its own (`meeting_series.one_off = 1`, migration 0014, cadence OneOff, named after the meeting). Everything that hangs off a series (roll call people, distribution, teams, task keys, minutes, action items, bundles, backups) works unchanged, and making it a series is just clearing the flag and setting a name and cadence. The alternative, a meeting with no series (`series_id` nullable), would have touched tasks, teams, distribution, dashboards, bundles and the minutes, with every query growing a second path.
+- **Rules:** a title is required (there's no series name to fall back on); renaming the meeting renames its hidden series (the minutes' file name uses it); it can't get a second meeting until it's a series; deleting it deletes its hidden series, tasks included. The minutes header reads "Customer · One-off meeting".
+- **Where its settings live:** "One-off meeting" above the meeting title (where a series name would be) opens the series page in a one-off form: people, minutes recipients, teams, goals and intent; no cadence, meeting list, dashboard or "New meeting", and **Make it a series** in place of Edit. Old bundles without the column import as regular series.
+- **Not changed:** the existing "One-off" cadence for a series stays; it's simply a series that happens to have one meeting.
+

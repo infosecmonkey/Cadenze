@@ -83,6 +83,8 @@ export const api = {
   updateSeries: (id: string, input: SeriesInput) =>
     invoke<MeetingSeries>('update_series', { id, input }),
   deleteSeries: (id: string) => invoke<void>('delete_series', { id }),
+  /** Turns a one-off meeting into the first meeting of a real series. */
+  makeSeries: (id: string, input: SeriesInput) => invoke<MeetingSeries>('make_series', { id, input }),
   listStakeholders: (seriesId: string) =>
     invoke<SeriesContact[]>('list_stakeholders', { seriesId }),
   setStakeholders: (seriesId: string, entries: StakeholderInput[]) =>
@@ -96,6 +98,9 @@ export const api = {
   getMeeting: (id: string) => invoke<Meeting>('get_meeting', { id }),
   createMeeting: (seriesId: string, input: MeetingInput) =>
     invoke<Meeting>('create_meeting', { seriesId, input }),
+  /** A meeting that isn't part of a series. */
+  createOneOff: (customerId: string, input: MeetingInput) =>
+    invoke<Meeting>('create_one_off', { customerId, input }),
   updateMeeting: (id: string, input: MeetingInput) =>
     invoke<Meeting>('update_meeting', { id, input }),
   deleteMeeting: (id: string) => invoke<void>('delete_meeting', { id }),

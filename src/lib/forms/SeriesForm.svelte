@@ -8,9 +8,11 @@
     open: boolean;
     customerId: string;
     series?: MeetingSeries | null;
+    /** Make `series`, a one-off meeting's, into a real series. */
+    convert?: boolean;
     onsaved: (s: MeetingSeries) => void;
   }
-  let { open = $bindable(), customerId, series = null, onsaved }: Props = $props();
+  let { open = $bindable(), customerId, series = null, convert = false, onsaved }: Props = $props();
 
   let form = $state<SeriesInput>({ name: '', cadence: 'BiWeekly', goals: '', intent: '', color: null, owner_contact_id: null, default_join_mode: null });
   let contacts = $state<Contact[]>([]);
@@ -20,7 +22,7 @@
   $effect(() => {
     if (!open) return;
     form = series
-      ? { name: series.name, cadence: series.cadence, goals: series.goals, intent: series.intent, color: series.color, owner_contact_id: series.owner_contact_id, default_join_mode: series.default_join_mode }
+      ? { name: series.name, cadence: convert ? 'BiWeekly' : series.cadence, goals: series.goals, intent: series.intent, color: series.color, owner_contact_id: series.owner_contact_id, default_join_mode: series.default_join_mode }
       : { name: '', cadence: 'BiWeekly', goals: '', intent: '', color: null, owner_contact_id: null, default_join_mode: null };
     error = '';
     void api.listContacts(customerId).then((c) => (contacts = c)).catch(() => (contacts = []));
@@ -31,9 +33,11 @@
     busy = true;
     error = '';
     try {
-      const saved = series
-        ? await api.updateSeries(series.id, form)
-        : await api.createSeries(customerId, form);
+      const saved = !series
+        ? await api.createSeries(customerId, form)
+        : convert
+          ? await api.makeSeries(series.id, form)
+          : await api.updateSeries(series.id, form);
       open = false;
       onsaved(saved);
     } catch (e) {
@@ -46,8 +50,9 @@
 
 <Modal
   bind:open
-  title={series ? 'Edit series' : 'New meeting series'}
-  submitLabel={series ? 'Save' : 'Create series'}
+  title={convert ? 'Make it a series' : series ? 'Edit series' : 'New meeting series'}
+  description={convert ? 'This meeting becomes the first meeting of the series, and its open tasks carry forward to the next ones.' : undefined}
+  submitLabel={convert ? 'Make it a series' : series ? 'Save' : 'Create series'}
   wide
   {busy}
   {error}

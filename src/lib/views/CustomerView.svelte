@@ -6,30 +6,39 @@
   import Icon from '../components/Icon.svelte';
   import PageHeader from '../components/PageHeader.svelte';
   import CustomerForm from '../forms/CustomerForm.svelte';
+  import MeetingForm from '../forms/MeetingForm.svelte';
   import SeriesForm from '../forms/SeriesForm.svelte';
   import { api } from '../api';
   import { exportBundleTo } from '../files';
+  import { formatDateTime } from '../format';
   import { nav, toast } from '../state.svelte';
-  import { cadenceLabel, errorMessage, TEAMS, type Contact, type Customer, type MeetingSeries } from '../types';
+  import { cadenceLabel, errorMessage, TEAMS, type Contact, type Customer, type MeetingSeries, type NavMeeting } from '../types';
 
   let { customerId }: { customerId: string } = $props();
 
   let customer = $state<Customer | null>(null);
   let contacts = $state<Contact[]>([]);
-  let series = $state<MeetingSeries[]>([]);
+  let allSeries = $state<MeetingSeries[]>([]);
+  /** Real series; one-off meetings' hidden series are listed separately. */
+  const series = $derived(allSeries.filter((s) => !s.one_off));
   let editing = $state(false);
   let deleting = $state(false);
   let addingSeries = $state(false);
+  let addingOneOff = $state(false);
 
-  const meetingCounts = $derived(
-    Object.fromEntries(
-      (nav.customers.find((c) => c.id === customerId)?.series ?? []).map((s) => [s.id, s.meetings.length]),
-    ),
+  const navSeries = $derived(nav.customers.find((c) => c.id === customerId)?.series ?? []);
+  const meetingCounts = $derived(Object.fromEntries(navSeries.map((s) => [s.id, s.meetings.length])));
+  /** One-off meetings, newest first. */
+  const oneOffs = $derived(
+    navSeries
+      .filter((s) => s.one_off)
+      .flatMap((s) => s.meetings)
+      .sort((a: NavMeeting, b: NavMeeting) => b.scheduled_at.localeCompare(a.scheduled_at)),
   );
 
   async function load() {
     try {
-      [customer, contacts, series] = await Promise.all([
+      [customer, contacts, allSeries] = await Promise.all([
         api.getCustomer(customerId),
         api.listContacts(customerId),
         api.listSeries(customerId),
@@ -53,7 +62,7 @@
     <PageHeader title={customer.name}>
       {#snippet subtitle()}
         <span class="chip font-mono">{customer?.short_code}</span>
-        <span>{contacts.length} contacts · {series.length} series</span>
+        <span>{contacts.length} contacts · {series.length} series{oneOffs.length ? ` · ${oneOffs.length} one-off` : ''}</span>
       {/snippet}
       {#snippet actions()}
         <button class="btn" onclick={() => exportBundleTo({ kind: 'Customer', id: customerId }, `${customer!.short_code}-${customer!.name}`)} title="Export the whole customer as a .cadenze bundle for a colleague">Export…</button>
@@ -72,7 +81,10 @@
       <section class="col-span-2">
         <div class="mb-3 flex items-center justify-between">
           <h2 class="card-title"><Icon name="series" /> Meeting series</h2>
-          <button class="btn btn-primary" onclick={() => (addingSeries = true)}><Icon name="plus" /> New series</button>
+          <div class="flex gap-2">
+            <button class="btn" onclick={() => (addingOneOff = true)} title="A single meeting that isn't part of a series"><Icon name="plus" /> One-off meeting</button>
+            <button class="btn btn-primary" onclick={() => (addingSeries = true)}><Icon name="plus" /> New series</button>
+          </div>
         </div>
         {#if series.length === 0}
           <EmptyState icon="series" title="No series yet" text="A series groups recurring meetings, like a bi-weekly project sync or a QBR." />
@@ -92,6 +104,21 @@
               </button>
             {/each}
           </div>
+        {/if}
+
+        {#if oneOffs.length}
+          <h2 class="card-title mt-6 mb-3"><Icon name="meetings" /> One-off meetings</h2>
+          <ul class="card -mx-0 divide-y divide-line py-1">
+            {#each oneOffs as m (m.id)}
+              <li>
+                <button class="flex w-full items-center gap-4 rounded-lg px-2 py-2.5 text-left hover:bg-surface-2" onclick={() => nav.go({ kind: 'meeting', meetingId: m.id })}>
+                  <span class="w-52 shrink-0 tabular-nums">{formatDateTime(m.scheduled_at)}</span>
+                  <span class="min-w-0 flex-1 truncate">{m.title}</span>
+                  <Badge status={m.status} />
+                </button>
+              </li>
+            {/each}
+          </ul>
         {/if}
       </section>
 
@@ -131,10 +158,18 @@
       nav.go({ kind: 'series', seriesId: s.id });
     }}
   />
+  <MeetingForm
+    bind:open={addingOneOff}
+    {customerId}
+    onsaved={async (m) => {
+      await nav.refresh();
+      nav.go({ kind: 'meeting', meetingId: m.id });
+    }}
+  />
   <ConfirmDialog
     bind:open={deleting}
     title="Delete {customer.name}?"
-    description="This removes the customer with all of its contacts, series and meetings."
+    description="This removes the customer with all of its contacts, series and meetings, one-off meetings included."
     onconfirm={remove}
   />
 {/if}

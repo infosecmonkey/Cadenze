@@ -53,7 +53,9 @@
   <div class="mb-1 flex items-center gap-1 text-xs text-subtle">
     <button class="rounded px-1 hover:text-fg" onclick={() => nav.go({ kind: 'customer', customerId: w.ws!.customer.id })}>{w.ws!.customer.name}</button>
     <span aria-hidden="true">/</span>
-    <button class="rounded px-1 hover:text-fg" onclick={() => nav.go({ kind: 'series', seriesId: w.ws!.series.id })}>{w.ws!.series.name}</button>
+    <button class="rounded px-1 hover:text-fg" onclick={() => nav.go({ kind: 'series', seriesId: w.ws!.series.id })} title={w.ws!.series.one_off ? 'People, teams and goals for this meeting' : undefined}>
+      {w.ws!.series.one_off ? 'One-off meeting' : w.ws!.series.name}
+    </button>
   </div>
   <div class="flex items-center gap-6">
     <div class="min-w-0 flex-1">

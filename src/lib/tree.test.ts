@@ -14,6 +14,7 @@ const nav: NavCustomer[] = [
         name: 'Quarterly Business Review',
         cadence: 'Quarterly',
         color: null,
+        one_off: false,
         meetings: [
           { id: 'm2', title: 'QBR', scheduled_at: '2026-10-15T15:00:00.000Z', status: 'Planned' },
           { id: 'm1', title: 'QBR', scheduled_at: '2026-07-14T15:00:00.000Z', status: 'Completed' },
@@ -152,5 +153,35 @@ describe('meetingNodes', () => {
     expect(series.children[1]!.children[0]!.color).toContain('var(--sc-red)');
     const blue = buildTree([{ ...nav[0]!, series: [{ ...nav[0]!.series[0]!, color: 'blue' }] }], today)[0]!.children[1]!;
     expect(blue.color).toBe('var(--sc-blue)');
+  });
+});
+
+describe('one-off meetings', () => {
+  const withOneOffs: NavCustomer[] = [
+    {
+      ...nav[0]!,
+      series: [
+        ...nav[0]!.series,
+        { id: 'o1', name: 'Kickoff', cadence: 'OneOff', color: null, one_off: true, meetings: [{ id: 'k1', title: 'Kickoff', scheduled_at: '2026-09-01T15:00:00.000Z', status: 'Completed' }] },
+        { id: 'o2', name: 'Workshop', cadence: 'OneOff', color: null, one_off: true, meetings: [{ id: 'k2', title: 'Workshop', scheduled_at: '2026-11-01T15:00:00.000Z', status: 'Planned' }] },
+      ],
+    },
+  ];
+
+  it('sit in one folder under the customer, newest first, without their series', () => {
+    const acme = buildTree(withOneOffs)[0]!;
+    expect(acme.children.map((n) => n.label)).toEqual(['Contacts', 'Quarterly Business Review', 'One-off meetings']);
+    const folder = acme.children[2]!;
+    expect([folder.key, folder.group, folder.meta]).toEqual(['oneoffs:c1', true, '2']);
+    expect(folder.children.map((n) => n.key)).toEqual(['meeting:k2', 'meeting:k1']);
+    expect(folder.children.map((n) => [n.label, n.meta])).toEqual([
+      ['Workshop', '2026-11-01'],
+      ['Kickoff', '2026-09-01'],
+    ]);
+    expect(pathTo(buildTree(withOneOffs), 'meeting:k1').map((n) => n.key)).toEqual(['customer:c1', 'oneoffs:c1', 'meeting:k1']);
+  });
+
+  it('leave no folder when a customer has none', () => {
+    expect(tree[0]!.children.map((n) => n.label)).not.toContain('One-off meetings');
   });
 });

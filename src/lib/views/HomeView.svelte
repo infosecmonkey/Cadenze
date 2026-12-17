@@ -12,7 +12,7 @@
 
   const stats = $derived({
     customers: nav.customers.length,
-    series: nav.customers.reduce((n, c) => n + c.series.length, 0),
+    series: nav.customers.reduce((n, c) => n + c.series.filter((s) => !s.one_off).length, 0),
     meetings: nav.customers.reduce((n, c) => n + c.series.reduce((m, s) => m + s.meetings.length, 0), 0),
   });
 
@@ -20,7 +20,7 @@
     const now = new Date().toISOString();
     return nav.customers
       .flatMap((c) =>
-        c.series.flatMap((s) => s.meetings.map((m) => ({ ...m, customer: c.name, series: s.name }))),
+        c.series.flatMap((s) => s.meetings.map((m) => ({ ...m, customer: c.name, series: s.one_off ? 'One-off' : s.name }))),
       )
       .filter((m) => m.scheduled_at >= now)
       .sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at))

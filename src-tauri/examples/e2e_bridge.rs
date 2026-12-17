@@ -60,6 +60,10 @@ async fn dispatch(pool: &SqlitePool, profile: &Path, cmd: &str, a: &Value) -> Ap
         "get_series" => ok(series::get(p, &s("id")?).await?),
         "create_series" => ok(series::create(p, &s("customerId")?, arg(a, "input")?).await?),
         "update_series" => ok(series::update(p, &s("id")?, arg(a, "input")?).await?),
+        "make_series" => ok(series::make_series(p, &s("id")?, arg(a, "input")?).await?),
+        "create_one_off" => {
+            ok(meeting::create_one_off(p, &s("customerId")?, arg(a, "input")?).await?)
+        }
         "delete_series" => ok(series::delete(p, &s("id")?).await?),
         "list_stakeholders" => ok(series::list_stakeholders(p, &s("seriesId")?).await?),
         "set_stakeholders" => {

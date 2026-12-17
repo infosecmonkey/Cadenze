@@ -117,6 +117,8 @@ pub fn run() {
             commands::get_series,
             commands::create_series,
             commands::update_series,
+            commands::make_series,
+            commands::create_one_off,
             commands::delete_series,
             commands::list_stakeholders,
             commands::set_stakeholders,

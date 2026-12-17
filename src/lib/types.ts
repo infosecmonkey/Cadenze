@@ -67,6 +67,8 @@ export interface MeetingSeries extends Row {
   owner_contact_id: string | null;
   /** How people usually join; check-ins start with it. null = web meeting. */
   default_join_mode: JoinMode | null;
+  /** A one-off meeting's own series: one meeting, not shown as a series. */
+  one_off: boolean;
 }
 export type SeriesInput = Pick<MeetingSeries, 'name' | 'cadence' | 'goals' | 'intent' | 'color' | 'owner_contact_id' | 'default_join_mode'>;
 
@@ -135,6 +137,8 @@ export interface NavSeries {
   name: string;
   cadence: Cadence;
   color: SeriesColor | null;
+  /** A one-off meeting's hidden series: listed under "One-off meetings". */
+  one_off: boolean;
   meetings: NavMeeting[];
 }
 export interface NavCustomer {

@@ -45,6 +45,7 @@ All tables have: `id` (UUID v7, primary key), `created_at`, `updated_at` (UTC IS
 - `goals` (markdown), `intent` (markdown)
 - Stakeholders: many-to-many to Contact with a role (`Stakeholder | PointOfContact | Attendee`)
 - `default_distribution`: many-to-many to Contact (who normally gets the minutes)
+- `one_off` (bool): a one-off meeting's own series. A one-off meeting is a single meeting under a customer, not part of a series; it keeps a hidden series of one meeting so tasks, people and minutes work as usual, and can later be made a real series.
 
 ### Meeting (a single occurrence inside a series)
 - `series_id`, `title`, `scheduled_at`

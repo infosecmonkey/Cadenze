@@ -369,7 +369,11 @@ pub async fn build(pool: &SqlitePool, meeting_id: &str) -> AppResult<Minutes> {
         owner,
         customer: ws.customer.name.clone(),
         short_code: ws.customer.short_code.clone(),
-        series: ws.series.name.clone(),
+        series: if ws.series.one_off {
+            "One-off meeting".into()
+        } else {
+            ws.series.name.clone()
+        },
         title: m.title.clone(),
         date: when.format("%A, %B %-d, %Y").to_string(),
         date_iso: when.format("%Y-%m-%d").to_string(),

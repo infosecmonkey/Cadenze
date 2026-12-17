@@ -62,7 +62,13 @@ export const RECENT_SHOWN = 3;
  * A series' meetings (newest first) for the sidebar: everything upcoming plus
  * the last few, with older ones folded into collapsed groups by year.
  */
-export function meetingNodes(seriesId: string, meetings: NavMeeting[], color: string, today: Date = new Date()): TreeNode[] {
+export function meetingNodes(
+  seriesId: string,
+  meetings: NavMeeting[],
+  color: string,
+  today: Date = new Date(),
+  groupRoute: Route = { kind: 'meetings', seriesId },
+): TreeNode[] {
   const todayIso = isoDate(today.toISOString());
   const leaf = (m: NavMeeting) => ({
     ...node({ kind: 'meeting', meetingId: m.id }, isoDate(m.scheduled_at), 'meeting'),
@@ -83,7 +89,7 @@ export function meetingNodes(seriesId: string, meetings: NavMeeting[], color: st
     key: `group:${seriesId}:${year}`,
     label: year === thisYear ? `Earlier in ${year}` : year,
     icon: 'archive',
-    route: { kind: 'meetings', seriesId },
+    route: groupRoute,
     meta: String(ms.length),
     color,
     group: true,
@@ -102,7 +108,7 @@ export function buildTree(customers: NavCustomer[], today: Date = new Date()): T
         [],
         String(c.contact_count),
       ),
-      ...c.series.map((s) => {
+      ...c.series.filter((s) => !s.one_off).map((s) => {
         const strong = seriesColor(s.color);
         // Meetings wear a softer shade of the series color.
         const soft = `color-mix(in oklab, ${strong} 60%, var(--subtle))`;
@@ -123,8 +129,37 @@ export function buildTree(customers: NavCustomer[], today: Date = new Date()): T
           color: strong,
         };
       }),
+      ...oneOffFolder(c, today),
     ], c.short_code),
   );
+}
+
+/** A customer's one-off meetings in one folder, without their hidden series. */
+function oneOffFolder(c: NavCustomer, today: Date): TreeNode[] {
+  const meetings = c.series
+    .filter((s) => s.one_off)
+    .flatMap((s) => s.meetings)
+    .sort((a, b) => b.scheduled_at.localeCompare(a.scheduled_at));
+  if (!meetings.length) return [];
+  const key = `oneoffs:${c.id}`;
+  return [
+    {
+      key,
+      label: 'One-off meetings',
+      icon: 'meetings',
+      route: { kind: 'customer', customerId: c.id },
+      meta: String(meetings.length),
+      group: true,
+      children: meetingNodes(key, meetings, 'var(--subtle)', today, { kind: 'customer', customerId: c.id }).map(titled),
+    },
+  ];
+
+  // Unlike a series' meetings, one-offs differ: name them, date at the end.
+  function titled(n: TreeNode): TreeNode {
+    if (n.group) return { ...n, children: n.children.map(titled) };
+    const m = n.route.kind === 'meeting' ? meetings.find((x) => x.id === (n.route as { meetingId: string }).meetingId) : undefined;
+    return m ? { ...n, label: m.title, meta: n.label } : n;
+  }
 }
 
 export interface VisibleNode {

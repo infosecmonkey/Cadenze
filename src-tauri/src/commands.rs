@@ -146,6 +146,20 @@ pub async fn update_series(
 }
 
 #[tauri::command]
+pub async fn make_series(state: S<'_>, id: String, input: SeriesInput) -> AppResult<MeetingSeries> {
+    series::make_series(&state.pool, &id, input).await
+}
+
+#[tauri::command]
+pub async fn create_one_off(
+    state: S<'_>,
+    customer_id: String,
+    input: crate::domain::meeting::MeetingInput,
+) -> AppResult<crate::domain::meeting::Meeting> {
+    crate::domain::meeting::create_one_off(&state.pool, &customer_id, input).await
+}
+
+#[tauri::command]
 pub async fn delete_series(state: S<'_>, id: String) -> AppResult<()> {
     series::delete(&state.pool, &id).await
 }

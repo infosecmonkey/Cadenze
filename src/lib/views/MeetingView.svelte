@@ -123,19 +123,28 @@
       { id: 'ws-edit', group: 'Meeting', label: 'Edit meeting title, time or owner', run: () => (editing = true) },
       { id: 'ws-minutes', group: 'Meeting', label: 'Minutes: review, generate PDF, send', run: () => nav.go({ kind: 'report', meetingId }) },
       { id: 'ws-csv', group: 'Meeting', label: 'Import tasks or notes from CSV', run: () => (csvOpen = true) },
-      { id: 'ws-export', group: 'Meeting', label: 'Export this series (.cadenze)', run: () => exportBundleTo({ kind: 'Series', id: w.ws!.series.id }, w.ws!.series.name) },
-      { id: 'ws-teams', group: 'Meeting', label: 'Teams for this series (add or edit)', run: () => nav.go({ kind: 'series', seriesId: w.ws!.series.id }) },
-      { id: 'ws-dashboard', group: 'Meeting', label: 'Series dashboard', run: () => nav.go({ kind: 'dashboard', seriesId: w.ws!.series.id }) },
+      ...(w.ws!.series.one_off
+        ? [
+            { id: 'ws-export', group: 'Meeting', label: 'Export this meeting (.cadenze)', run: () => exportBundleTo({ kind: 'Series', id: w.ws!.series.id }, w.ws!.series.name) },
+            { id: 'ws-teams', group: 'Meeting', label: 'People and teams for this meeting', run: () => nav.go({ kind: 'series', seriesId: w.ws!.series.id }) },
+            { id: 'ws-make-series', group: 'Meeting', label: 'Make it a series', run: () => nav.go({ kind: 'series', seriesId: w.ws!.series.id }) },
+          ]
+        : [
+            { id: 'ws-export', group: 'Meeting', label: 'Export this series (.cadenze)', run: () => exportBundleTo({ kind: 'Series', id: w.ws!.series.id }, w.ws!.series.name) },
+            { id: 'ws-teams', group: 'Meeting', label: 'Teams for this series (add or edit)', run: () => nav.go({ kind: 'series', seriesId: w.ws!.series.id }) },
+            { id: 'ws-dashboard', group: 'Meeting', label: 'Series dashboard', run: () => nav.go({ kind: 'dashboard', seriesId: w.ws!.series.id }) },
+          ]),
     ];
     return () => (palette.contextual = []);
   });
 
   async function remove() {
     const seriesId = w.ws!.meeting.series_id;
+    const { one_off, customer_id } = w.ws!.series;
     await api.deleteMeeting(meetingId);
     await nav.refresh();
     toast.success('Meeting deleted');
-    nav.go({ kind: 'meetings', seriesId });
+    nav.go(one_off ? { kind: 'customer', customerId: customer_id } : { kind: 'meetings', seriesId });
   }
 </script>
 

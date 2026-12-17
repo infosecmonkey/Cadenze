@@ -25,6 +25,8 @@ pub struct NavSeries {
     pub cadence: Cadence,
     /// None means the default color (red).
     pub color: Option<String>,
+    /// A one-off meeting's hidden series: listed under "One-off meetings".
+    pub one_off: bool,
     pub meetings: Vec<NavMeeting>,
 }
 
@@ -51,6 +53,7 @@ struct SeriesRow {
     name: String,
     cadence: Cadence,
     color: Option<String>,
+    one_off: bool,
 }
 
 #[derive(FromRow)]
@@ -72,7 +75,7 @@ pub async fn tree(pool: &SqlitePool) -> AppResult<Vec<NavCustomer>> {
     .fetch_all(pool)
     .await?;
     let series: Vec<SeriesRow> = sqlx::query_as(
-        "SELECT id, customer_id, name, cadence, color FROM meeting_series
+        "SELECT id, customer_id, name, cadence, color, one_off FROM meeting_series
          WHERE deleted_at IS NULL ORDER BY name COLLATE NOCASE",
     )
     .fetch_all(pool)
@@ -102,6 +105,7 @@ pub async fn tree(pool: &SqlitePool) -> AppResult<Vec<NavCustomer>> {
                 name: s.name,
                 cadence: s.cadence,
                 color: s.color,
+                one_off: s.one_off,
                 meetings,
             });
     }

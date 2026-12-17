@@ -42,6 +42,8 @@ pub struct MeetingSeries {
     pub owner_contact_id: Option<String>,
     /// How people usually join (check-ins start with it); None means Web.
     pub default_join_mode: Option<crate::domain::roll_call::JoinMode>,
+    /// A one-off meeting's own series: one meeting, not shown as a series.
+    pub one_off: bool,
     pub created_at: String,
     pub updated_at: String,
     pub deleted_at: Option<String>,
@@ -196,6 +198,25 @@ pub async fn update(pool: &SqlitePool, id: &str, input: SeriesInput) -> AppResul
     if res.rows_affected() == 0 {
         return Err(AppError::NotFound("Series"));
     }
+    get(pool, id).await
+}
+
+/// Turns a one-off meeting's hidden series into a real one: the meeting
+/// becomes its first meeting, and its open tasks carry forward from then on.
+pub async fn make_series(
+    pool: &SqlitePool,
+    id: &str,
+    input: SeriesInput,
+) -> AppResult<MeetingSeries> {
+    if !get(pool, id).await?.one_off {
+        return Err(AppError::Validation("This is already a series".into()));
+    }
+    update(pool, id, input).await?;
+    sqlx::query("UPDATE meeting_series SET one_off = 0, updated_at = ?1 WHERE id = ?2")
+        .bind(now())
+        .bind(id)
+        .execute(pool)
+        .await?;
     get(pool, id).await
 }
 

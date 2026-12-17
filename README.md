@@ -75,6 +75,10 @@ Settings → You → **Your company** names your side of every meeting (the **In
 
 People you meet with across every account (you, your account manager) can be added once under **Shared with all customers** on any customer's Contacts page. To turn existing per-customer copies into one shared contact, use the share button on any copy; copies with the same email under other customers are merged into it.
 
+## One-off meetings
+
+For a meeting that isn't part of a series (a workshop, a kickoff, an escalation call), use **One-off meeting** on the customer's page. It's listed under the customer in the sidebar's **One-off meetings** folder and on the customer page. It works like any meeting: roll call, tasks with the customer's keys, notes, decisions, recording and minutes. **One-off meeting** above its title opens its people, teams and goals. If it turns into regular meetings, **Make it a series** there makes it the first meeting of a new series, and its open tasks carry forward.
+
 ## Teams, merging and how people joined
 
 - **Teams**: on a series page → Teams. Working groups for that series ("Server Team", "Security Team") with people from any side; a person can be in several, and each series has its own. Pick a team in a task's Assignees and it owns the task: everyone in it gets the task in their action items. A contact's Customer / Internal / Partner field is called **Side**.

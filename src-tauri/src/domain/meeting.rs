@@ -83,6 +83,11 @@ pub async fn get(pool: &SqlitePool, id: &str) -> AppResult<Meeting> {
 
 pub async fn create(pool: &SqlitePool, series_id: &str, input: MeetingInput) -> AppResult<Meeting> {
     let series = series::get(pool, series_id).await?;
+    if series.one_off {
+        return Err(AppError::Validation(
+            "A one-off meeting can't have more meetings. Make it a series first.".into(),
+        ));
+    }
     let input = input.validated(&series.name)?;
     series::ensure_owner(pool, &series.customer_id, input.owner_contact_id.as_deref()).await?;
     let id = new_id();
@@ -102,6 +107,49 @@ pub async fn create(pool: &SqlitePool, series_id: &str, input: MeetingInput) -> 
     get(pool, &id).await
 }
 
+/// A meeting that isn't part of a series. It gets a hidden series of its own
+/// (named after the meeting, cadence one-off), so everything else works as
+/// for any meeting.
+pub async fn create_one_off(
+    pool: &SqlitePool,
+    customer_id: &str,
+    input: MeetingInput,
+) -> AppResult<Meeting> {
+    crate::domain::customer::get(pool, customer_id).await?;
+    let title = util::required("Title", &input.title)?;
+    let input = input.validated(&title)?;
+    series::ensure_owner(pool, customer_id, input.owner_contact_id.as_deref()).await?;
+    let (series_id, id, now) = (new_id(), new_id(), now());
+    let mut tx = pool.begin().await?;
+    sqlx::query(
+        "INSERT INTO meeting_series (id, customer_id, name, cadence, goals, intent,
+                                     owner_contact_id, one_off, created_at, updated_at)
+         VALUES (?1, ?2, ?3, 'OneOff', '', '', ?4, 1, ?5, ?5)",
+    )
+    .bind(&series_id)
+    .bind(customer_id)
+    .bind(&input.title)
+    .bind(&input.owner_contact_id)
+    .bind(&now)
+    .execute(&mut *tx)
+    .await?;
+    sqlx::query(
+        "INSERT INTO meeting (id, series_id, title, scheduled_at, status, owner_contact_id,
+                              created_at, updated_at)
+         VALUES (?1, ?2, ?3, ?4, 'Planned', ?5, ?6, ?6)",
+    )
+    .bind(&id)
+    .bind(&series_id)
+    .bind(&input.title)
+    .bind(&input.scheduled_at)
+    .bind(&input.owner_contact_id)
+    .bind(&now)
+    .execute(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    get(pool, &id).await
+}
+
 pub async fn update(pool: &SqlitePool, id: &str, input: MeetingInput) -> AppResult<Meeting> {
     let existing = get(pool, id).await?;
     let series = series::get(pool, &existing.series_id).await?;
@@ -118,12 +166,26 @@ pub async fn update(pool: &SqlitePool, id: &str, input: MeetingInput) -> AppResu
     .bind(id)
     .execute(pool)
     .await?;
+    // A one-off's series carries its name (minutes file name, action items).
+    if series.one_off && series.name != input.title {
+        sqlx::query("UPDATE meeting_series SET name = ?1, updated_at = ?2 WHERE id = ?3")
+            .bind(&input.title)
+            .bind(now())
+            .bind(&series.id)
+            .execute(pool)
+            .await?;
+    }
     get(pool, id).await
 }
 
 /// Soft deletes the meeting and everything recorded in it. Tasks created in
 /// it belong to the series and are kept.
 pub async fn delete(pool: &SqlitePool, id: &str) -> AppResult<()> {
+    // A one-off goes with its hidden series, tasks included.
+    let series = series::get(pool, &get(pool, id).await?.series_id).await?;
+    if series.one_off {
+        return series::delete(pool, &series.id).await;
+    }
     let now = now();
     let mut tx = pool.begin().await?;
     let res = sqlx::query(
@@ -331,6 +393,94 @@ mod tests {
     use super::*;
     use crate::db::test_pool;
     use crate::domain::fixtures;
+
+    fn one_off_input(title: &str) -> MeetingInput {
+        MeetingInput {
+            title: title.into(),
+            scheduled_at: "2026-12-18T15:00:00Z".into(),
+            owner_contact_id: None,
+        }
+    }
+
+    #[tokio::test]
+    async fn a_one_off_meeting_stands_alone_and_can_become_a_series() {
+        use crate::domain::{nav, series::SeriesInput, task};
+        let pool = test_pool().await;
+        let acme = fixtures::customer(&pool, "Acme Logistics", "ACME").await;
+
+        // A title is required: there's no series name to fall back on.
+        assert!(
+            create_one_off(&pool, &acme.id, one_off_input(" "))
+                .await
+                .is_err()
+        );
+        let m = create_one_off(&pool, &acme.id, one_off_input("Firewall workshop"))
+            .await
+            .unwrap();
+        let s = series::get(&pool, &m.series_id).await.unwrap();
+        assert!(s.one_off);
+        assert_eq!(
+            (s.name.as_str(), s.cadence),
+            ("Firewall workshop", series::Cadence::OneOff)
+        );
+        let t = fixtures::task(&pool, &m.id, "Send the lab guide").await;
+        assert_eq!(t.task.task_key, "ACME-0001");
+
+        // It has one meeting only, and renaming it renames the hidden series.
+        assert!(
+            create(&pool, &s.id, one_off_input("Another"))
+                .await
+                .is_err()
+        );
+        update(&pool, &m.id, one_off_input("Firewall lab workshop"))
+            .await
+            .unwrap();
+        assert_eq!(
+            series::get(&pool, &s.id).await.unwrap().name,
+            "Firewall lab workshop"
+        );
+        let tree = nav::tree(&pool).await.unwrap();
+        assert!(tree[0].series[0].one_off);
+
+        // Made a series: more meetings, and the open task carries forward.
+        let input = SeriesInput {
+            name: "Firewall project".into(),
+            cadence: series::Cadence::Weekly,
+            goals: String::new(),
+            intent: String::new(),
+            color: None,
+            owner_contact_id: None,
+            default_join_mode: None,
+        };
+        let made = series::make_series(&pool, &s.id, input.clone())
+            .await
+            .unwrap();
+        assert!(!made.one_off);
+        assert_eq!(made.name, "Firewall project");
+        assert!(series::make_series(&pool, &s.id, input).await.is_err());
+        let next = fixtures::meeting(&pool, &s.id, "2026-12-25T15:00:00Z").await;
+        let open = task::open_in_series(&pool, &next.series_id, task::today())
+            .await
+            .unwrap();
+        assert_eq!(open.len(), 1);
+    }
+
+    #[tokio::test]
+    async fn deleting_a_one_off_removes_it_with_its_tasks() {
+        let pool = test_pool().await;
+        let acme = fixtures::customer(&pool, "Acme Logistics", "ACME").await;
+        let m = create_one_off(&pool, &acme.id, one_off_input("Kickoff"))
+            .await
+            .unwrap();
+        fixtures::task(&pool, &m.id, "Book the room").await;
+        delete(&pool, &m.id).await.unwrap();
+        assert!(series::get(&pool, &m.series_id).await.is_err());
+        let live: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM task WHERE deleted_at IS NULL")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+        assert_eq!(live, 0);
+    }
 
     #[tokio::test]
     async fn an_idle_meeting_can_end_when_activity_stopped() {
