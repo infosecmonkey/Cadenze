@@ -1,6 +1,6 @@
 [package]
 name = "cadenze"
-version = "0.2.0"
+version = "0.2.1"
 description = "Run customer meetings, track tasks and decisions, and produce minutes."
 authors = ["Manny Fernandez"]
 license = "MIT"
