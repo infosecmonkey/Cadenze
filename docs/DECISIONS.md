@@ -528,3 +528,8 @@ Two questions from Phase 1 got no answer, so I used the safer default for each. 
 - **What happened:** the 0.2.1 update failed on the Mac with "failed to unpack `._Cadenze.app`". macOS's `tar` stores extended attributes (here `com.apple.provenance`) as AppleDouble `._` entries, and the updater refuses to unpack them.
 - **Fix:** `release-macos.sh` packs with `COPYFILE_DISABLE=1 tar --no-mac-metadata --no-xattrs` and stops if the archive still holds a `._` entry. `REPACK=1` re-packs and re-signs the update package of an app that's already built and notarized, and replaces only that package, its signature and the Mac entries in `latest.json` on the release (the DMG stays). Used to repair 0.2.1 in place.
 
+## People button in the meeting header (2026-12-17)
+
+- **Why:** testing 0.2.2, you couldn't find where to add a one-off's participants: the grey "One-off meeting" link above the title doesn't read as a button, and the sidebar folder only opens and closes.
+- **What:** a **People** button next to Minutes in every meeting's header opens the same picker as the series page (role per contact, "Gets minutes"), and the roll call reloads after saving. For a one-off it's titled "Meeting people" and its roles read "Not in meeting". In a series meeting it edits the series' people, as the series page does.
+

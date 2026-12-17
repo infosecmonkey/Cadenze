@@ -18,9 +18,11 @@
     contacts: Contact[];
     stakeholders: SeriesContact[];
     distribution: SeriesDistribution[];
+    /** A one-off meeting: the people of this meeting, not of a series. */
+    oneOff?: boolean;
     onsaved: () => void;
   }
-  let { open = $bindable(), seriesId, contacts, stakeholders, distribution, onsaved }: Props =
+  let { open = $bindable(), seriesId, contacts, stakeholders, distribution, oneOff = false, onsaved }: Props =
     $props();
 
   // Per contact: its role in the series ('' = not involved) and whether it
@@ -62,8 +64,10 @@
 
 <Modal
   bind:open
-  title="Series people"
-  description="Choose who is involved in this series and who receives the minutes by default."
+  title={oneOff ? 'Meeting people' : 'Series people'}
+  description={oneOff
+    ? 'Choose who is in this meeting and who receives the minutes.'
+    : 'Choose who is involved in this series and who receives the minutes by default.'}
   wide
   {busy}
   {error}
@@ -83,7 +87,7 @@
               <div class="truncate text-xs text-muted">{[c.title, c.organization].filter(Boolean).join(' · ')}</div>
             </div>
             <select class="input py-1.5" aria-label="Role for {c.full_name}" bind:value={roles[c.id]}>
-              <option value="">Not in series</option>
+              <option value="">{oneOff ? 'Not in meeting' : 'Not in series'}</option>
               {#each ROLES as r (r.value)}
                 <option value={r.value}>{r.label}</option>
               {/each}

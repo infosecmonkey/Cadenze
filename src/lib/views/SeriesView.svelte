@@ -290,6 +290,7 @@
     {contacts}
     {stakeholders}
     {distribution}
+    oneOff={series.one_off}
     onsaved={async () => {
       toast.success('People updated');
       await load();

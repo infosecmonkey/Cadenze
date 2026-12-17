@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { seedSeries } from './seed';
+import { invoke, seedSeries } from './seed';
 
 test('a one-off meeting stands alone under the customer and can become a series', async ({ page }) => {
   const s = await seedSeries('Oneoff');
@@ -27,6 +27,16 @@ test('a one-off meeting stands alone under the customer and can become a series'
   await expect(tree.getByRole('treeitem', { name: /One-off meetings 1/ })).toHaveAttribute('aria-expanded', 'true');
   await expect(tree.getByRole('treeitem', { name: title })).toHaveAttribute('aria-selected', 'true');
   await expect(tree.getByRole('treeitem', { name: title })).toHaveCount(1);
+
+  // People are picked right from the meeting, as for any meeting.
+  await page.getByRole('button', { name: 'People', exact: true }).click();
+  const people = page.getByRole('dialog', { name: 'Meeting people' });
+  await people.getByLabel('Role for Dana Whitfield').selectOption('Attendee');
+  await people.getByRole('button', { name: 'Save' }).click();
+  await expect(people).toBeHidden();
+  const oneOff = (await invoke<{ id: string; one_off: boolean }[]>('list_series', { customerId: s.customer.id })).find((x) => x.one_off)!;
+  const stakeholders = await invoke<{ contact_id: string }[]>('list_stakeholders', { seriesId: oneOff.id });
+  expect(stakeholders.map((x) => x.contact_id)).toEqual([s.dana.id]);
 
   // Its page: people and teams, no cadence or "New meeting".
   await page.getByRole('button', { name: 'One-off meeting' }).click();

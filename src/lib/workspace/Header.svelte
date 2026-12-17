@@ -2,8 +2,11 @@
   import { onDestroy, onMount } from 'svelte';
   import Badge from '../components/Badge.svelte';
   import Icon from '../components/Icon.svelte';
+  import PeopleForm from '../forms/PeopleForm.svelte';
+  import { api } from '../api';
   import { formatDateTime } from '../format';
-  import { nav } from '../state.svelte';
+  import { nav, toast } from '../state.svelte';
+  import { errorMessage, type Contact, type SeriesContact, type SeriesDistribution } from '../types';
   import type { WorkspaceState } from './state.svelte';
 
   interface Props {
@@ -38,6 +41,29 @@
     return `${pad(Math.floor(s / 3600))}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
   });
   const present = $derived(w.ws!.roll_call.filter((r) => r.present).length);
+
+  // Who's in the meeting (its series' people) and who gets the minutes,
+  // editable right here rather than on the series page.
+  let peopleOpen = $state(false);
+  let people = $state<{ contacts: Contact[]; stakeholders: SeriesContact[]; distribution: SeriesDistribution[] }>({
+    contacts: [],
+    stakeholders: [],
+    distribution: [],
+  });
+  async function openPeople() {
+    const seriesId = w.ws!.series.id;
+    try {
+      const [contacts, stakeholders, distribution] = await Promise.all([
+        api.listContacts(w.ws!.customer.id),
+        api.listStakeholders(seriesId),
+        api.listDistribution(seriesId),
+      ]);
+      people = { contacts, stakeholders, distribution };
+      peopleOpen = true;
+    } catch (e) {
+      toast.error(errorMessage(e));
+    }
+  }
 </script>
 
 {#snippet meter(label: string, level: number)}
@@ -128,11 +154,31 @@
       >
         <Icon name="file" size={15} /> Minutes
       </button>
+      <button
+        class="btn py-2"
+        onclick={openPeople}
+        title={w.ws!.series.one_off ? 'Who is in this meeting and who gets the minutes' : 'Who is in this series and who gets the minutes'}
+      >
+        <Icon name="contacts" size={15} /> People
+      </button>
       <button class="btn btn-ghost btn-icon" aria-label="Edit meeting" title="Edit meeting" onclick={onedit}><Icon name="pencil" /></button>
       <button class="btn btn-ghost btn-icon text-danger" aria-label="Delete meeting" title="Delete meeting" onclick={ondelete}><Icon name="trash" /></button>
     </div>
   </div>
 </header>
+
+<PeopleForm
+  bind:open={peopleOpen}
+  seriesId={w.ws!.series.id}
+  contacts={people.contacts}
+  stakeholders={people.stakeholders}
+  distribution={people.distribution}
+  oneOff={w.ws!.series.one_off}
+  onsaved={async () => {
+    toast.success('People updated');
+    await w.load();
+  }}
+/>
 
 <style>
   .rec-dot {

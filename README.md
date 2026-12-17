@@ -77,7 +77,7 @@ People you meet with across every account (you, your account manager) can be add
 
 ## One-off meetings
 
-For a meeting that isn't part of a series (a workshop, a kickoff, an escalation call), use **One-off meeting** on the customer's page. It's listed under the customer in the sidebar's **One-off meetings** folder and on the customer page. It works like any meeting: roll call, tasks with the customer's keys, notes, decisions, recording and minutes. **One-off meeting** above its title opens its people, teams and goals. If it turns into regular meetings, **Make it a series** there makes it the first meeting of a new series, and its open tasks carry forward.
+For a meeting that isn't part of a series (a workshop, a kickoff, an escalation call), use **One-off meeting** on the customer's page. It's listed under the customer in the sidebar's **One-off meetings** folder and on the customer page. It works like any meeting: roll call, tasks with the customer's keys, notes, decisions, recording and minutes. **People** in the meeting's header picks who's in it and who gets the minutes (in any meeting, series or not); **One-off meeting** above its title opens its page with teams and goals. If it turns into regular meetings, **Make it a series** there makes it the first meeting of a new series, and its open tasks carry forward.
 
 ## Teams, merging and how people joined
 
