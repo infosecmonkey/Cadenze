@@ -523,3 +523,8 @@ Two questions from Phase 1 got no answer, so I used the safer default for each. 
 - **Where its settings live:** "One-off meeting" above the meeting title (where a series name would be) opens the series page in a one-off form: people, minutes recipients, teams, goals and intent; no cadence, meeting list, dashboard or "New meeting", and **Make it a series** in place of Edit. Old bundles without the column import as regular series.
 - **Not changed:** the existing "One-off" cadence for a series stays; it's simply a series that happens to have one meeting.
 
+## Mac update package without macOS metadata (2026-12-17)
+
+- **What happened:** the 0.2.1 update failed on the Mac with "failed to unpack `._Cadenze.app`". macOS's `tar` stores extended attributes (here `com.apple.provenance`) as AppleDouble `._` entries, and the updater refuses to unpack them.
+- **Fix:** `release-macos.sh` packs with `COPYFILE_DISABLE=1 tar --no-mac-metadata --no-xattrs` and stops if the archive still holds a `._` entry. `REPACK=1` re-packs and re-signs the update package of an app that's already built and notarized, and replaces only that package, its signature and the Mac entries in `latest.json` on the release (the DMG stays). Used to repair 0.2.1 in place.
+
