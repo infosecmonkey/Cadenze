@@ -186,6 +186,8 @@ pub struct Settings {
     pub ai: AiSettings,
     pub transcription: TranscriptionSettings,
     pub meeting: MeetingSettings,
+    /// Look for a newer release on GitHub when the app starts.
+    pub check_updates: bool,
 }
 
 impl Default for Settings {
@@ -209,6 +211,7 @@ impl Default for Settings {
             ai: AiSettings::default(),
             transcription: TranscriptionSettings::default(),
             meeting: MeetingSettings::default(),
+            check_updates: true,
         }
     }
 }
@@ -376,6 +379,8 @@ mod tests {
         let s = load(&dir).unwrap();
         assert_eq!(s.sender_name, "Sam");
         assert_eq!(s.smtp.port, 587);
+        // Settings saved before updates existed check for them.
+        assert!(s.check_updates);
         std::fs::remove_dir_all(dir).unwrap();
     }
 

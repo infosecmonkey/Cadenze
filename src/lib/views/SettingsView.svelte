@@ -8,6 +8,7 @@
   import { palette } from '../palette.svelte';
   import { api } from '../api';
   import { company } from '../company.svelte';
+  import { updates } from '../updater.svelte';
   import { nav, toast } from '../state.svelte';
   import {
     errorMessage,
@@ -162,10 +163,14 @@
       [form, hasPassword] = await Promise.all([api.getSettings(), api.hasSmtpPassword()]);
       void loadMacWhisper();
       void loadFluidVoice();
+      void updates.loadVersion();
     } catch (e) {
       toast.error(errorMessage(e));
     }
   });
+
+  /** Updates need the real app; the E2E bridge runs the UI in a browser. */
+  const inApp = !import.meta.env.VITE_E2E_BRIDGE;
 
   const PORTS: Record<SmtpSecurity, number> = { StartTls: 587, Tls: 465, None: 25 };
 
@@ -502,6 +507,31 @@
             </ul>
           </div>
         {/if}
+      </section>
+
+      <section class="card space-y-3" aria-labelledby="upd-heading">
+        <h2 id="upd-heading" class="card-title">Updates</h2>
+        <p class="-mt-1 text-xs text-muted">
+          {#if inApp}You're on Cadenze {updates.current || '…'}.{/if}
+          New versions come from Cadenze's GitHub releases and are checked against Cadenze's signing key before they install. Checking sends no data about you or your meetings.
+        </p>
+        <label class="flex items-center gap-2 text-sm">
+          <input id="set-updates" type="checkbox" class="size-4 accent-(--accent)" bind:checked={form.check_updates} />
+          Check for updates when Cadenze starts
+        </label>
+        <div class="flex flex-wrap items-center gap-3">
+          <button type="button" class="btn" onclick={() => updates.check(true)} disabled={!inApp || updates.status === 'checking' || updates.status === 'installing'}>
+            {updates.status === 'checking' ? 'Checking…' : 'Check now'}
+          </button>
+          <span class="text-xs text-muted" role="status">
+            {#if updates.status === 'current'}You have the latest version.
+            {:else if updates.status === 'available'}Cadenze {updates.version} is available.
+              <button type="button" class="font-medium text-accent hover:underline" onclick={() => updates.install()}>Update and restart</button>
+            {:else if updates.status === 'installing'}Installing {updates.version}…
+            {:else if updates.status === 'error'}Couldn't check: {updates.error}
+            {/if}
+          </span>
+        </div>
       </section>
 
       <section class="card space-y-3">

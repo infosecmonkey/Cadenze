@@ -1,10 +1,9 @@
-# Builds installers when a version tag (v0.2.0, ...) is pushed, and attaches
-# them to a draft GitHub release for review before publishing.
-#   macOS:   .dmg (Apple Silicon), unsigned. The DMG that ships is built,
-#            signed and notarized with scripts/release-macos.sh and uploaded
-#            over this one (gh release upload … --clobber).
+# Builds the Windows and Linux installers when a version tag (v0.2.0, ...) is
+# pushed, and attaches them to the draft GitHub release for that tag.
 #   Windows: .msi and .exe (NSIS)
 #   Linux:   .deb, .rpm and .AppImage
+# macOS is built, signed, notarized and uploaded with scripts/release-macos.sh,
+# along with the update package and latest.json that installed copies read.
 name: Release
 on:
   push:
@@ -15,15 +14,11 @@ permissions:
   contents: write
 
 jobs:
-  # macos-26: screencapturekit's Metal bridge needs the macOS 26 SDK (Xcode 26)
-  # (MTLTensor, MTLResidencySet, MTLLogState); older runners fail to build it.
   build:
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: macos-26
-            args: --target aarch64-apple-darwin
           - os: windows-2022
             args: ''
           - os: ubuntu-22.04
@@ -36,8 +31,6 @@ jobs:
           node-version: 22
           cache: npm
       - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ runner.os == 'macOS' && 'aarch64-apple-darwin' || '' }}
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
@@ -47,20 +40,15 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev \
             librsvg2-dev libxdo-dev libssl-dev libasound2-dev cmake clang patchelf
-      - name: macOS packages
-        if: runner.os == 'macOS'
-        run: brew install cmake || true
       - run: npm ci
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # No Apple signing here: the Mac DMG that ships is signed and
-          # notarized locally (scripts/release-macos.sh) and uploaded over
-          # this unsigned one. Passing empty APPLE_* values made Tauri try
-          # to import a blank certificate and fail the Mac job.
         with:
           tagName: ${{ github.ref_name }}
           releaseName: Cadenze ${{ github.ref_name }}
           releaseBody: See the README for what's new and how to install.
           releaseDraft: true
+          # latest.json comes from scripts/release-macos.sh; don't replace it.
+          includeUpdaterJson: false
           args: ${{ matrix.args }}

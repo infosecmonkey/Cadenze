@@ -679,6 +679,8 @@ export interface Settings {
   ai: AiSettings;
   transcription: TranscriptionSettings;
   meeting: MeetingSettings;
+  /** Look for a newer release on GitHub at launch. */
+  check_updates: boolean;
 }
 
 /** When a running meeting counts as forgotten. */

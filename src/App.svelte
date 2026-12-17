@@ -8,6 +8,7 @@
   import Modal from './lib/components/Modal.svelte';
   import Sidebar from './lib/components/Sidebar.svelte';
   import Toaster from './lib/components/Toaster.svelte';
+  import UpdateBanner from './lib/components/UpdateBanner.svelte';
   import CustomerForm from './lib/forms/CustomerForm.svelte';
   import { api } from './lib/api';
   import { company } from './lib/company.svelte';
@@ -17,6 +18,7 @@
   import { nav, toast } from './lib/state.svelte';
   import { errorMessage, type Meeting } from './lib/types';
   import { routeKey } from './lib/tree';
+  import { updates } from './lib/updater.svelte';
   import ContactsView from './lib/views/ContactsView.svelte';
   import CustomerView from './lib/views/CustomerView.svelte';
   import DashboardView from './lib/views/DashboardView.svelte';
@@ -37,6 +39,12 @@
   onMount(() => {
     void nav.refresh();
     void company.load();
+    api
+      .getSettings()
+      .then((s) => {
+        if (s.check_updates) void updates.check(false);
+      })
+      .catch(() => {});
     api
       .listAutoStopped()
       .then((list) => {
@@ -132,4 +140,5 @@
   />
 {/if}
 <IdleGuard />
+<UpdateBanner />
 <Toaster />

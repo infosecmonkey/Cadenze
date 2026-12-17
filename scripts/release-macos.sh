@@ -1,18 +1,32 @@
 #!/usr/bin/env bash
-# Builds a signed, notarized Cadenze .dmg for macOS (Apple Silicon).
+# Builds a signed, notarized, universal (Apple Silicon + Intel) Cadenze for
+# macOS, with the signed update package installed copies download, and puts
+# them on a draft GitHub release.
 #
-# One-time setup (stores your Apple credentials in the Keychain; nothing is
-# written to the repo):
+# One-time setup (nothing is written to the repo):
 #   xcrun notarytool store-credentials cadenze \
 #     --apple-id <your Apple ID> --team-id <team id> --password <app-specific password>
+#   npx tauri signer generate -w ~/.tauri/cadenze-updater.key
+#     (its .pub goes in src-tauri/tauri.conf.json → plugins.updater.pubkey)
 #
-# Usage: scripts/release-macos.sh            # sign + notarize
-#        NOTARY_PROFILE=other scripts/release-macos.sh   # another stored profile
-#        SKIP_NOTARIZE=1 scripts/release-macos.sh   # sign only (local testing)
+# Usage: scripts/release-macos.sh                 # build, notarize, upload to a draft release
+#        NOTARY_PROFILE=other scripts/release-macos.sh  # another stored notary profile
+#        UPDATER_KEY=~/.tauri/other.key scripts/release-macos.sh  # another updater key
+#        NO_UPLOAD=1 scripts/release-macos.sh     # build everything, upload nothing
+#        SKIP_NOTARIZE=1 scripts/release-macos.sh # signed DMG only (local testing)
+#
+# The updater key's password is asked for here (or read from
+# TAURI_SIGNING_PRIVATE_KEY_PASSWORD); it is never stored.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+REPO=infosecmonkey/Cadenze
 PROFILE="${NOTARY_PROFILE:-cadenze}"
+KEY="${UPDATER_KEY:-$HOME/.tauri/cadenze-updater.key}"
+VERSION=$(node -p "require('./src-tauri/tauri.conf.json').version")
+TAG="v$VERSION"
+NOTES="docs/releases/$TAG.md"
+
 # The Developer ID certificate in your login keychain (first match).
 IDENTITY="${APPLE_SIGNING_IDENTITY:-$(security find-identity -v -p codesigning \
   | sed -n 's/.*"\(Developer ID Application: .*\)"/\1/p' | head -1)}"
@@ -20,33 +34,44 @@ if [[ -z "$IDENTITY" ]]; then
   echo "No 'Developer ID Application' certificate found in the Keychain." >&2
   exit 1
 fi
-echo "Signing as: $IDENTITY"
 
-APPLE_SIGNING_IDENTITY="$IDENTITY" npm run tauri -- build --bundles app
+UPDATES=1
+[[ "${SKIP_NOTARIZE:-}" == "1" ]] && UPDATES=0
+if [[ "$UPDATES" == "1" ]]; then
+  [[ -f "$KEY" ]] || { echo "Updater key not found: $KEY (set UPDATER_KEY)" >&2; exit 1; }
+  [[ -f "$NOTES" ]] || { echo "Release notes missing: $NOTES" >&2; exit 1; }
+  if [[ -z "${TAURI_SIGNING_PRIVATE_KEY_PASSWORD+x}" ]]; then
+    read -rsp "Password for $(basename "$KEY"): " TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+    echo
+  fi
+  export TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+fi
 
-VERSION=$(node -p "require('./src-tauri/tauri.conf.json').version")
-APP=src-tauri/target/release/bundle/macos/Cadenze.app
+echo "Cadenze $VERSION, signing as: $IDENTITY"
+APPLE_SIGNING_IDENTITY="$IDENTITY" npm run tauri -- build --target universal-apple-darwin --bundles app
 
+APP=src-tauri/target/universal-apple-darwin/release/bundle/macos/Cadenze.app
 codesign --verify --deep --strict "$APP"
 codesign -d --entitlements - "$APP" 2>/dev/null | grep -q audio-input \
   || { echo "Microphone entitlement missing from the signed app" >&2; exit 1; }
+lipo -archs "$APP/Contents/MacOS/cadenze" | grep -q x86_64 \
+  || { echo "The app is not universal" >&2; exit 1; }
 
 # A plain drag-to-Applications DMG made directly with hdiutil. Tauri's DMG
 # step lays out the window through Finder, which can leave the image busy
 # and fail ("Resource busy").
-OUT=src-tauri/target/release/bundle/dmg
-DMG="$OUT/Cadenze_${VERSION}_aarch64.dmg"
+OUT=src-tauri/target/release-files
+DMG="$OUT/Cadenze_${VERSION}_universal.dmg"
 STAGE=$(mktemp -d)
 trap 'rm -rf "$STAGE"' EXIT
+rm -rf "$OUT" && mkdir -p "$OUT"
 ditto "$APP" "$STAGE/Cadenze.app"
 ln -s /Applications "$STAGE/Applications"
-mkdir -p "$OUT"
-rm -f "$DMG"
 hdiutil create -volname Cadenze -srcfolder "$STAGE" -fs HFS+ -format UDZO -ov "$DMG" >/dev/null
 codesign --sign "$IDENTITY" --timestamp "$DMG"
 codesign --verify "$DMG"
 
-if [[ "${SKIP_NOTARIZE:-}" == "1" ]]; then
+if [[ "$UPDATES" == "0" ]]; then
   echo "Signed (not notarized): $DMG"
   exit 0
 fi
@@ -55,4 +80,37 @@ echo "Notarizing $DMG (usually a few minutes)…"
 xcrun notarytool submit "$DMG" --keychain-profile "$PROFILE" --wait
 xcrun stapler staple "$DMG"
 spctl --assess --type open --context context:primary-signature -v "$DMG"
-echo "Ready to share: $DMG"
+
+# The update package: the same app (notarized with the DMG, ticket stapled),
+# compressed and signed with the updater key that installed copies trust.
+xcrun stapler staple "$APP"
+PKG="$OUT/Cadenze_${VERSION}_universal.app.tar.gz"
+tar -czf "$PKG" -C "$(dirname "$APP")" Cadenze.app
+npx tauri signer sign -f "$KEY" "$PKG" >/dev/null
+[[ -s "$PKG.sig" ]] || { echo "Update package was not signed" >&2; exit 1; }
+
+URL="https://github.com/$REPO/releases/download/$TAG/$(basename "$PKG")"
+node -e '
+  const fs = require("fs");
+  const [ver, notes, sig, url, out] = process.argv.slice(1);
+  const entry = { signature: fs.readFileSync(sig, "utf8").trim(), url };
+  fs.writeFileSync(out, JSON.stringify({
+    version: ver,
+    notes: fs.readFileSync(notes, "utf8").trim(),
+    pub_date: new Date().toISOString(),
+    platforms: { "darwin-aarch64": entry, "darwin-x86_64": entry },
+  }, null, 2) + "\n");
+' "$VERSION" "$NOTES" "$PKG.sig" "$URL" "$OUT/latest.json"
+
+echo "Built in $OUT:"
+ls -1 "$OUT"
+if [[ "${NO_UPLOAD:-}" == "1" ]]; then exit 0; fi
+
+# Upload to the draft release for this version (made here if CI hasn't yet).
+# Installed copies only see it once you publish it on GitHub.
+if ! gh release view "$TAG" -R "$REPO" >/dev/null 2>&1; then
+  gh release create "$TAG" -R "$REPO" --draft --title "Cadenze $TAG" --notes-file "$NOTES" --target main
+fi
+gh release upload "$TAG" -R "$REPO" --clobber "$DMG" "$PKG" "$PKG.sig" "$OUT/latest.json"
+echo "Uploaded to the draft release $TAG. Check it, then publish it on GitHub:"
+echo "  https://github.com/$REPO/releases"

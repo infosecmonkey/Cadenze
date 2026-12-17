@@ -1,6 +1,6 @@
 [package]
 name = "cadenze"
-version = "0.1.0"
+version = "0.2.0"
 description = "Run customer meetings, track tasks and decisions, and produce minutes."
 authors = ["Manny Fernandez"]
 license = "MIT"
@@ -54,6 +54,8 @@ lettre = { version = "0.11", default-features = false, features = [
   "ring",
   "rustls-platform-verifier",
 ] }
+tauri-plugin-updater = "2"
+tauri-plugin-process = "2"
 
 # Whisper on the GPU on Apple Silicon.
 [target.'cfg(target_os = "macos")'.dependencies]
