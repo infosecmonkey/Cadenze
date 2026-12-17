@@ -507,3 +507,11 @@ Two questions from Phase 1 got no answer, so I used the safer default for each. 
 - **Release notes:** `docs/releases/v<version>.md`, used for the GitHub release and the update card's notes.
 - **Version:** 0.2.0 for the first Cadenze release.
 
+## Windows and Linux updates (2026-12-17)
+
+- **What:** the release workflow now builds with `createUpdaterArtifacts`, signs each installer with the updater key from the Actions secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (which you add; the key never passes through me), and adds its entries to the release's `latest.json` (`includeUpdaterJson`). The plain `windows-x86_64` entry is the `.exe` (`updaterJsonPreferNsis`), installed in passive mode; `-msi`, `-nsis`, `-deb`, `-rpm` and `-appimage` entries let each install update with its own kind. `.deb` and `.rpm` ask for an administrator password when installing.
+- **Without the secret:** the workflow stops with a clear error instead of shipping installers that can't update.
+- **One latest.json:** tauri-action merges into an existing `latest.json` on the draft, and `release-macos.sh` now does the same (its darwin entries replace only those). The script also waits for the tag's release run to finish before uploading, so the two never write at the same moment.
+- **Release notes:** the workflow uses `docs/releases/<tag>.md` as the release body, the same file the Mac script uses.
+- **0.2.0 installs:** Windows and Linux copies of 0.2.0 already contain the updater and the public key, so they pick up the first release that has their entries.
+

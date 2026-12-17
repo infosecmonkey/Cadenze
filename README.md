@@ -100,8 +100,8 @@ People you meet with across every account (you, your account manager) can be add
 A release is a version tag plus a draft GitHub release that you publish when it looks right.
 
 1. Set the version in `src-tauri/tauri.conf.json` (and `package.json`, `src-tauri/Cargo.toml`) and write `docs/releases/v<version>.md`. Commit and push.
-2. `git tag v<version> && git push --tags`. `.github/workflows/release.yml` builds the Windows (`.msi`, `.exe`) and Linux (`.deb`, `.rpm`, `.AppImage`) installers into a draft release.
-3. On your Mac, run `scripts/release-macos.sh`. It builds a universal app (Apple Silicon and Intel), signs it, makes and notarizes the DMG, and adds the DMG, the signed update package and `latest.json` to the same draft.
+2. `git tag v<version> && git push --tags`. `.github/workflows/release.yml` builds and signs the Windows (`.msi`, `.exe`) and Linux (`.deb`, `.rpm`, `.AppImage`) installers into a draft release, with their entries in `latest.json`.
+3. On your Mac, run `scripts/release-macos.sh`. It waits for those builds to finish, then builds a universal app (Apple Silicon and Intel), signs it, makes and notarizes the DMG, and adds the DMG and the signed update package to the same draft, merging the Mac entries into `latest.json`.
 4. Publish the draft on GitHub. Installed copies on macOS see the update from then on; drafts are never offered.
 
 One-time setup on the Mac (nothing goes in the repo):
@@ -113,11 +113,15 @@ xcrun notarytool store-credentials cadenze \
 
 # the updater key; its .pub goes in tauri.conf.json → plugins.updater.pubkey
 npx tauri signer generate -w ~/.tauri/cadenze-updater.key
+
+# the same key for the Windows and Linux builds, as Actions secrets
+gh secret set TAURI_SIGNING_PRIVATE_KEY < ~/.tauri/cadenze-updater.key
+gh secret set TAURI_SIGNING_PRIVATE_KEY_PASSWORD   # asks for the password
 ```
 
 Script options: `NOTARY_PROFILE=<name>` for a profile stored under another name, `UPDATER_KEY=<path>` for another key file, `NO_UPLOAD=1` to build without uploading, `SKIP_NOTARIZE=1` for a signed DMG only. It asks for the updater key's password (or reads `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`) and signs with the first "Developer ID Application" certificate in your Keychain (override with `APPLE_SIGNING_IDENTITY`). Requires macOS 13+ on Apple Silicon, with the `x86_64-apple-darwin` Rust target (`rustup target add x86_64-apple-darwin`).
 
-**Updates:** at launch (Settings → Updates can turn this off) Cadenze reads `latest.json` from the latest published release and offers to install a newer version, after checking its signature against the public key built into the app. Only macOS is offered updates for now.
+**Updates:** at launch (Settings → Updates can turn this off) Cadenze reads `latest.json` from the latest published release and offers to install a newer version, after checking its signature against the public key built into the app. All platforms update in place: macOS, Windows (`.exe` or `.msi`, whichever was installed) and Linux (`.AppImage`, `.deb` or `.rpm`; the packages ask for an administrator password).
 
 `.github/workflows/ci.yml` runs every check on macOS, Linux and Windows for each push. System-audio capture is macOS-only; elsewhere recording uses the microphone.
 

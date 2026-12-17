@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Builds a signed, notarized, universal (Apple Silicon + Intel) Cadenze for
 # macOS, with the signed update package installed copies download, and puts
-# them on a draft GitHub release.
+# them on a draft GitHub release. Run it after pushing the version tag: it
+# waits for the Windows and Linux builds and merges their latest.json entries.
 #
 # One-time setup (nothing is written to the repo):
 #   xcrun notarytool store-credentials cadenze \
@@ -106,11 +107,32 @@ echo "Built in $OUT:"
 ls -1 "$OUT"
 if [[ "${NO_UPLOAD:-}" == "1" ]]; then exit 0; fi
 
+# The release workflow adds the Windows and Linux entries to latest.json on
+# the same draft. Wait for it, so neither side overwrites the other's.
+RUN=$(gh run list -R "$REPO" --workflow release.yml --branch "$TAG" --limit 1 \
+  --json databaseId,status -q '.[] | select(.status != "completed") | .databaseId')
+if [[ -n "$RUN" ]]; then
+  echo "Waiting for the Windows and Linux builds (run $RUN)…"
+  gh run watch "$RUN" -R "$REPO" >/dev/null || echo "The Windows/Linux build failed; uploading the Mac files anyway." >&2
+fi
+
 # Upload to the draft release for this version (made here if CI hasn't yet).
 # Installed copies only see it once you publish it on GitHub.
-if ! gh release view "$TAG" -R "$REPO" >/dev/null 2>&1; then
+if gh release view "$TAG" -R "$REPO" >/dev/null 2>&1; then
+  # Keep the other platforms' entries; ours replace only the darwin ones.
+  if gh release download "$TAG" -R "$REPO" -p latest.json -O "$OUT/theirs.json" 2>/dev/null; then
+    node -e '
+      const fs = require("fs");
+      const [ours, theirs] = process.argv.slice(1).map((f) => JSON.parse(fs.readFileSync(f, "utf8")));
+      if (theirs.version === ours.version) ours.platforms = { ...theirs.platforms, ...ours.platforms };
+      fs.writeFileSync(process.argv[1], JSON.stringify(ours, null, 2) + "\n");
+    ' "$OUT/latest.json" "$OUT/theirs.json"
+    rm -f "$OUT/theirs.json"
+  fi
+else
   gh release create "$TAG" -R "$REPO" --draft --title "Cadenze $TAG" --notes-file "$NOTES" --target main
 fi
+echo "latest.json covers: $(node -p "Object.keys(require('./$OUT/latest.json').platforms).join(', ')")"
 gh release upload "$TAG" -R "$REPO" --clobber "$DMG" "$PKG" "$PKG.sig" "$OUT/latest.json"
 echo "Uploaded to the draft release $TAG. Check it, then publish it on GitHub:"
 echo "  https://github.com/$REPO/releases"

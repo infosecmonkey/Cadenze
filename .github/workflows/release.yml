@@ -2,8 +2,11 @@
 # pushed, and attaches them to the draft GitHub release for that tag.
 #   Windows: .msi and .exe (NSIS)
 #   Linux:   .deb, .rpm and .AppImage
-# macOS is built, signed, notarized and uploaded with scripts/release-macos.sh,
-# along with the update package and latest.json that installed copies read.
+# Each installer is signed with the updater key (Actions secrets
+# TAURI_SIGNING_PRIVATE_KEY and TAURI_SIGNING_PRIVATE_KEY_PASSWORD), and its
+# entry is added to the release's latest.json, which installed copies read.
+# macOS is built, signed and notarized with scripts/release-macos.sh, which
+# merges its own entries into the same latest.json.
 name: Release
 on:
   push:
@@ -41,14 +44,31 @@ jobs:
           sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev \
             librsvg2-dev libxdo-dev libssl-dev libasound2-dev cmake clang patchelf
       - run: npm ci
+      - name: Check the updater key and release notes
+        id: notes
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            echo "::error::The TAURI_SIGNING_PRIVATE_KEY secret is not set, so updates can't be signed."
+            exit 1
+          fi
+          f="docs/releases/${GITHUB_REF_NAME}.md"
+          [ -f "$f" ] || f=/dev/null
+          { echo 'body<<EOF_NOTES'; cat "$f"; echo; echo 'EOF_NOTES'; } >> "$GITHUB_OUTPUT"
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           tagName: ${{ github.ref_name }}
           releaseName: Cadenze ${{ github.ref_name }}
-          releaseBody: See the README for what's new and how to install.
+          releaseBody: ${{ steps.notes.outputs.body }}
           releaseDraft: true
-          # latest.json comes from scripts/release-macos.sh; don't replace it.
-          includeUpdaterJson: false
-          args: ${{ matrix.args }}
+          # Adds this platform's entries to the release's latest.json (merging
+          # with what's there); the plain windows-x86_64 entry is the .exe.
+          includeUpdaterJson: true
+          updaterJsonPreferNsis: true
+          args: ${{ matrix.args }} --config '{"bundle":{"createUpdaterArtifacts":true}}'
