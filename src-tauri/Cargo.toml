@@ -1,0 +1,65 @@
+[package]
+name = "cadenze"
+version = "0.1.0"
+description = "Run customer meetings, track tasks and decisions, and produce minutes."
+authors = ["Manny Fernandez"]
+license = "MIT"
+repository = "https://github.com/infosecmonkey/Cadenze"
+edition = "2024"
+rust-version = "1.94"
+
+[lib]
+# Distinct from the binary name to avoid artifact collisions on Windows.
+name = "cadenze_lib"
+
+[build-dependencies]
+tauri-build = { version = "2.7", features = [] }
+
+[dependencies]
+tauri = { version = "2.12", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sqlx = { version = "0.9", default-features = false, features = [
+  "runtime-tokio",
+  "sqlite",
+  "migrate",
+  "macros",
+  "derive",
+] }
+uuid = { version = "1", features = ["v7"] }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+thiserror = "2"
+typst = "0.15"
+typst-pdf = "0.15"
+typst-layout = "0.15"
+typst-kit = { version = "0.15", default-features = false, features = ["embedded-fonts", "scan-fonts"] }
+tauri-plugin-opener = "2.7"
+tauri-plugin-dialog = "2.8"
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+csv = "1"
+cpal = "0.18"
+whisper-rs = "0.16"
+audiopus = "0.3.0-rc.0"
+ogg = "0.9"
+reqwest = { version = "0.13", features = ["json"] }
+# Already in the tree via Tauri; used directly for the backup timer.
+tokio = { version = "1", features = ["time"] }
+keyring = "4"
+lettre = { version = "0.11", default-features = false, features = [
+  "builder",
+  "hostname",
+  "smtp-transport",
+  "tokio1",
+  "tokio1-rustls",
+  "ring",
+  "rustls-platform-verifier",
+] }
+
+# Whisper on the GPU on Apple Silicon.
+[target.'cfg(target_os = "macos")'.dependencies]
+whisper-rs = { version = "0.16", features = ["metal"] }
+# System audio (the remote side of Teams/Zoom calls), macOS 13+.
+screencapturekit = { version = "11", features = ["macos_13_0"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }

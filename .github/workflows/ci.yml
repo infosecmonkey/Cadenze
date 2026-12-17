@@ -1,0 +1,52 @@
+# Checks on every push and pull request. Linux and Windows runs also prove
+# the code builds off macOS (system audio and Metal are macOS-only).
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  # macos-26: screencapturekit's Metal bridge needs the macOS 26 SDK (Xcode 26)
+  # (MTLTensor, MTLResidencySet, MTLLogState); older runners fail to build it.
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - name: Linux packages
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev \
+            librsvg2-dev libxdo-dev libssl-dev libasound2-dev cmake clang
+      - name: macOS packages
+        if: runner.os == 'macOS'
+        run: brew install cmake || true
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - name: Rust format
+        if: runner.os == 'Linux'
+        working-directory: src-tauri
+        run: cargo fmt --check
+      - name: Clippy
+        working-directory: src-tauri
+        run: cargo clippy --all-targets -- -D warnings
+      - name: Rust tests
+        working-directory: src-tauri
+        run: cargo test

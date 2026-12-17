@@ -1,0 +1,175 @@
+@import 'tailwindcss';
+
+/* Semantic color tokens. Components use these (bg-surface, text-muted, ...)
+   so light and dark themes are defined in exactly one place. */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-sidebar: var(--sidebar);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-ring: var(--ring);
+  --font-sans:
+    'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui,
+    sans-serif;
+}
+
+:root {
+  --bg: #f6f6f8;
+  --surface: #ffffff;
+  --surface-2: #f1f1f4;
+  --sidebar: #eeeef2;
+  --fg: #18181d;
+  --muted: #5d5d6b;
+  --subtle: #8b8b98;
+  --line: #e2e2e8;
+  /* Cadenze indigo (brand palette: midnight #08132D, indigo #3155F2). */
+  --accent: #3155f2;
+  --accent-fg: #ffffff;
+  --accent-soft: #e8edfe;
+  --danger: #b4232f;
+  --danger-soft: #fde8e9;
+  --success: #17803d;
+  --success-soft: #e3f5e9;
+  --ring: #5b78f5;
+  /* Charts (validated with the dataviz palette checker, light surface #fff):
+     trend series 1/2 = categorical slots blue/orange; meters = blue fill on a
+     lighter blue track; the Delayed meter uses the reserved "serious" status. */
+  --viz-1: #2a78d6;
+  --viz-2: #eb6834;
+  --viz-track: #cde2fb;
+  --viz-serious: #ec835a;
+  --viz-serious-track: #fbe0d4;
+  --viz-grid: #ececf0;
+  /* Series colors (sidebar). The validated categorical palette, both
+     themes; see docs/DECISIONS.md. Series names always sit alongside. */
+  --sc-blue: #2a78d6;
+  --sc-orange: #eb6834;
+  --sc-aqua: #1baf7a;
+  --sc-yellow: #eda100;
+  --sc-magenta: #e87ba4;
+  --sc-green: #008300;
+  --sc-violet: #6250d6;
+  --sc-red: #e34948;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #131317;
+    --surface: #1c1c22;
+    --surface-2: #24242c;
+    --sidebar: #17171c;
+    --fg: #ececf1;
+    --muted: #a3a3b1;
+    --subtle: #74747f;
+    --line: #2d2d36;
+    --accent: #4a68f7;
+    --accent-fg: #ffffff;
+    --accent-soft: #1b2448;
+    --danger: #f2555a;
+    --danger-soft: #3b1a1d;
+    --success: #3dd68c;
+    --success-soft: #16301f;
+    --ring: #6b86ff;
+    --viz-1: #3987e5;
+    --viz-2: #d95926;
+    --viz-track: #1f3550;
+    --viz-serious: #ec835a;
+    --viz-serious-track: #45281c;
+    --viz-grid: #2a2a33;
+    --sc-blue: #3987e5;
+    --sc-orange: #d95926;
+    --sc-aqua: #199e70;
+    --sc-yellow: #c98500;
+    --sc-magenta: #d55181;
+    --sc-green: #008300;
+    --sc-violet: #9085e9;
+    --sc-red: #e66767;
+    color-scheme: dark;
+  }
+}
+
+@layer base {
+  html,
+  body,
+  #app {
+    height: 100%;
+  }
+  body {
+    @apply bg-bg font-sans text-fg antialiased;
+    font-size: 14px;
+  }
+  ::selection {
+    background: var(--accent-soft);
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-sm font-medium text-fg shadow-xs transition-colors select-none hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply border-transparent bg-accent text-accent-fg hover:bg-accent hover:brightness-110;
+  }
+  .btn-danger {
+    @apply border-transparent bg-danger text-white hover:bg-danger hover:brightness-110;
+  }
+  .btn-ghost {
+    @apply border-transparent bg-transparent shadow-none hover:bg-surface-2;
+  }
+  .btn-icon {
+    @apply px-1.5;
+  }
+  .input {
+    @apply w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-fg shadow-xs transition-colors placeholder:text-subtle focus:border-accent focus:outline-none focus-visible:outline-none;
+    box-shadow: 0 0 0 0 transparent;
+  }
+  .input:focus {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 25%, transparent);
+  }
+  .label {
+    @apply mb-1.5 block text-xs font-medium text-muted;
+  }
+  .card {
+    @apply rounded-2xl border border-line bg-surface p-5 shadow-xs;
+  }
+  .card-title {
+    @apply flex items-center gap-2 text-sm font-semibold text-fg;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-md bg-surface-2 px-1.5 py-0.5 text-[11px] font-semibold tracking-wide text-muted;
+  }
+  .kbd {
+    @apply inline-flex min-w-5 items-center justify-center rounded border border-line bg-surface-2 px-1 font-mono text-[11px] text-muted;
+  }
+  .page {
+    @apply mx-auto max-w-5xl px-10 py-8;
+  }
+  .page-title {
+    @apply text-2xl font-semibold tracking-tight;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
