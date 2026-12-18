@@ -140,6 +140,7 @@ function page(stem, md) {
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${esc(title)} | Cadenze Manual</title>
   <meta name="description" content="${esc(descr)}">
+  <link rel="canonical" href="https://www.cadenze-meet.com/manual/${outName(stem)}">
   <meta name="theme-color" content="#08132D">
   <link rel="icon" href="../assets/brand/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="../assets/brand/favicon-32.png" type="image/png" sizes="32x32">
@@ -169,7 +170,7 @@ ${pager(stem)}
   </main>
 </div>
 <footer class="footer">
-  <div class="wrap copyright">Cadenze manual for version ${esc(version)} &middot; <a href="../index.html">Cadenze home</a> &middot; <a href="${REPO}/blob/main/LICENSE" rel="noopener">MIT license</a></div>
+  <div class="wrap copyright">Cadenze manual for version ${esc(version)} &middot; <a href="../index.html">cadenze-meet.com</a> &middot; <a href="${REPO}/blob/main/LICENSE" rel="noopener">MIT license</a></div>
 </footer>
 </body>
 </html>
