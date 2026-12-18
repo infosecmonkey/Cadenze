@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI summaries | Cadenze Manual</title>
+  <meta name="description" content="Summarize a meeting's transcript and notes with Claude, OpenAI, Gemini, Azure OpenAI, or Ollama on your own hardware.">
+  <meta name="theme-color" content="#08132D">
+  <link rel="icon" href="../assets/brand/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../assets/brand/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="../assets/brand/apple-touch-icon.png">
+  <link rel="stylesheet" href="../assets/style.css">
+  <link rel="stylesheet" href="../assets/manual.css">
+</head>
+<body class="manual">
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="../index.html" aria-label="Cadenze home">
+      <img src="../assets/brand/logo-dark.svg" alt="Cadenze" width="148" height="48">
+    </a>
+    <nav class="m-top">
+      <a href="index.html">Manual</a>
+      <a href="../index.html#download">Download</a>
+      <a class="btn btn-ghost btn-sm" href="https://github.com/infosecmonkey/Cadenze" rel="noopener">GitHub</a>
+    </nav>
+  </div>
+</header>
+<div class="wrap m-layout">
+  <nav class="m-side" id="contents" aria-label="Manual"><div class="m-group">Start here</div><ul><li><a href="index.html">Overview</a></li><li><a href="installing.html">Installing and updating</a></li><li><a href="getting-started.html">Getting started</a></li></ul><div class="m-group">Meetings</div><ul><li><a href="customers-and-contacts.html">Customers and contacts</a></li><li><a href="series-and-one-offs.html">Series and one-off meetings</a></li><li><a href="running-a-meeting.html">Running a meeting</a></li><li><a href="tasks-notes-decisions.html">Tasks, notes and decisions</a></li></ul><div class="m-group">After the meeting</div><ul><li><a href="recording-and-transcripts.html">Recording and transcripts</a></li><li><a href="ai-summaries.html" aria-current="page">AI summaries</a></li><li><a href="minutes-and-sending.html">Minutes and sending</a></li></ul><div class="m-group">Your data</div><ul><li><a href="backups-and-sharing.html">Backups, handoff and CSV</a></li><li><a href="settings.html">Settings</a></li><li><a href="privacy.html">Privacy and data</a></li></ul><div class="m-group">Help</div><ul><li><a href="keyboard.html">Keyboard shortcuts</a></li><li><a href="troubleshooting.html">Troubleshooting and FAQ</a></li></ul></nav>
+  <main class="m-doc">
+<a class="m-jump" href="#contents">Contents</a>
+<h1>AI summaries</h1>
+<blockquote>
+<p>Summarize a meeting&#39;s transcript and notes with Claude, OpenAI, Gemini, Azure OpenAI, or Ollama on your own hardware.</p>
+</blockquote>
+<p>On the <strong>Minutes</strong> page, <strong>Summarize with</strong> writes a draft summary of the meeting from its transcript, tasks, notes and decisions. The summary is yours to edit before it goes in the minutes.</p>
+<h2 id="providers"><a class="anchor" href="#providers">Providers</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Provider</th>
+<th>Where it runs</th>
+<th>Set up in Settings → AI</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Claude (Anthropic)</td>
+<td>Cloud</td>
+<td>API key</td>
+</tr>
+<tr>
+<td>OpenAI</td>
+<td>Cloud</td>
+<td>API key</td>
+</tr>
+<tr>
+<td>Google Gemini</td>
+<td>Cloud</td>
+<td>API key</td>
+</tr>
+<tr>
+<td>Azure OpenAI</td>
+<td>Your Azure tenant</td>
+<td>Endpoint, deployment name and API key</td>
+</tr>
+<tr>
+<td>Ollama on this computer</td>
+<td>Local</td>
+<td>Model name</td>
+</tr>
+<tr>
+<td>Ollama on another machine</td>
+<td>Your server (for example, a home server over Tailscale)</td>
+<td>Name, address and model</td>
+</tr>
+</tbody></table>
+</div><p>API keys are kept in the system keychain (the macOS Keychain on a Mac), never in Cadenze&#39;s database.</p>
+<p>For Ollama on another machine, start it there with <code>OLLAMA_HOST=0.0.0.0</code> so it accepts connections from your computer.</p>
+<h2 id="see-what-will-be-sent"><a class="anchor" href="#see-what-will-be-sent">See what will be sent</a></h2>
+<p><strong>See what will be sent</strong> shows the exact text going to the provider before anything is sent. Summaries are always optional: with no provider set up, write the summary yourself.</p>
+
+<nav class="m-pager" aria-label="Previous and next page"><a class="prev" href="recording-and-transcripts.html"><span>Previous</span>Recording and transcripts</a><a class="next" href="minutes-and-sending.html"><span>Next</span>Minutes and sending</a></nav>
+  </main>
+</div>
+<footer class="footer">
+  <div class="wrap copyright">Cadenze manual for version 0.2.3 &middot; <a href="../index.html">Cadenze home</a> &middot; <a href="https://github.com/infosecmonkey/Cadenze/blob/main/LICENSE" rel="noopener">MIT license</a></div>
+</footer>
+</body>
+</html>

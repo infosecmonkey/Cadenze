@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Troubleshooting and FAQ | Cadenze Manual</title>
+  <meta name="description" content="Answers to common questions about installing, recording, transcripts, minutes and updates.">
+  <meta name="theme-color" content="#08132D">
+  <link rel="icon" href="../assets/brand/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../assets/brand/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="../assets/brand/apple-touch-icon.png">
+  <link rel="stylesheet" href="../assets/style.css">
+  <link rel="stylesheet" href="../assets/manual.css">
+</head>
+<body class="manual">
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="../index.html" aria-label="Cadenze home">
+      <img src="../assets/brand/logo-dark.svg" alt="Cadenze" width="148" height="48">
+    </a>
+    <nav class="m-top">
+      <a href="index.html">Manual</a>
+      <a href="../index.html#download">Download</a>
+      <a class="btn btn-ghost btn-sm" href="https://github.com/infosecmonkey/Cadenze" rel="noopener">GitHub</a>
+    </nav>
+  </div>
+</header>
+<div class="wrap m-layout">
+  <nav class="m-side" id="contents" aria-label="Manual"><div class="m-group">Start here</div><ul><li><a href="index.html">Overview</a></li><li><a href="installing.html">Installing and updating</a></li><li><a href="getting-started.html">Getting started</a></li></ul><div class="m-group">Meetings</div><ul><li><a href="customers-and-contacts.html">Customers and contacts</a></li><li><a href="series-and-one-offs.html">Series and one-off meetings</a></li><li><a href="running-a-meeting.html">Running a meeting</a></li><li><a href="tasks-notes-decisions.html">Tasks, notes and decisions</a></li></ul><div class="m-group">After the meeting</div><ul><li><a href="recording-and-transcripts.html">Recording and transcripts</a></li><li><a href="ai-summaries.html">AI summaries</a></li><li><a href="minutes-and-sending.html">Minutes and sending</a></li></ul><div class="m-group">Your data</div><ul><li><a href="backups-and-sharing.html">Backups, handoff and CSV</a></li><li><a href="settings.html">Settings</a></li><li><a href="privacy.html">Privacy and data</a></li></ul><div class="m-group">Help</div><ul><li><a href="keyboard.html">Keyboard shortcuts</a></li><li><a href="troubleshooting.html" aria-current="page">Troubleshooting and FAQ</a></li></ul></nav>
+  <main class="m-doc">
+<a class="m-jump" href="#contents">Contents</a>
+<h1>Troubleshooting and FAQ</h1>
+<blockquote>
+<p>Answers to common questions about installing, recording, transcripts, minutes and updates.</p>
+</blockquote>
+<h2 id="is-cadenze-free"><a class="anchor" href="#is-cadenze-free">Is Cadenze free?</a></h2>
+<p>Yes. It&#39;s free and open source under the MIT license. The code is on <a href="https://github.com/infosecmonkey/Cadenze" rel="noopener">GitHub</a>.</p>
+<h2 id="windows-says-it-protected-my-pc"><a class="anchor" href="#windows-says-it-protected-my-pc">Windows says it protected my PC</a></h2>
+<p>The Windows installer isn&#39;t code-signed yet. Click <strong>More info</strong>, then <strong>Run anyway</strong>. The Mac app is signed and notarized.</p>
+<h2 id="only-my-voice-is-in-the-recording-macos"><a class="anchor" href="#only-my-voice-is-in-the-recording-macos">Only my voice is in the recording (macOS)</a></h2>
+<p>Cadenze needs <strong>Screen &amp; System Audio Recording</strong> permission to record the other side of a call. Open <strong>System Settings → Privacy &amp; Security → Screen &amp; System Audio Recording</strong>, turn on Cadenze, and restart it. Also check that system audio is on in <strong>Settings → Transcription</strong>. On Windows and Linux, recording uses the microphone only.</p>
+<h2 id="the-transcript-didn39t-appear"><a class="anchor" href="#the-transcript-didn39t-appear">The transcript didn&#39;t appear</a></h2>
+<p>Check <strong>Settings → Transcription</strong>: a Whisper model has to be downloaded once before the first transcript. Long meetings take a while to transcribe on slower computers.</p>
+<h2 id="from-fluidvoice-doesn39t-find-my-recording"><a class="anchor" href="#from-fluidvoice-doesn39t-find-my-recording">&quot;From FluidVoice&quot; doesn&#39;t find my recording</a></h2>
+<p>Turn on FluidVoice&#39;s <strong>Local API</strong> in its settings, and check that <strong>Settings → Transcription</strong> shows FluidVoice answering on the same port (47733 by default). Cadenze suggests recordings that overlap the meeting&#39;s start and stop times.</p>
+<h2 id="where-do-i-add-the-people-in-a-one-off-meeting"><a class="anchor" href="#where-do-i-add-the-people-in-a-one-off-meeting">Where do I add the people in a one-off meeting?</a></h2>
+<p>Click <strong>People</strong> in the meeting header, next to <strong>Minutes</strong>. See <a href="series-and-one-offs.html#people">Series and one-off meetings</a>.</p>
+<h2 id="someone-didn39t-get-the-minutes"><a class="anchor" href="#someone-didn39t-get-the-minutes">Someone didn&#39;t get the minutes</a></h2>
+<p>Open that meeting&#39;s <strong>Minutes</strong>. The send log shows who got which version and how. Resend to just that person.</p>
+<h2 id="the-update-didn39t-install"><a class="anchor" href="#the-update-didn39t-install">The update didn&#39;t install</a></h2>
+<p>Use <strong>Settings → Updates → Check now</strong> to try again. If it still fails, download the newest version from the <a href="https://github.com/infosecmonkey/Cadenze/releases/latest" rel="noopener">Releases page</a> and install it over the old one. Your data is kept.</p>
+<h2 id="i-lost-data"><a class="anchor" href="#i-lost-data">I lost data</a></h2>
+<p>Open <strong>Settings → Backups</strong> and restore the most recent backup. Your current data is backed up and set aside before a restore.</p>
+<h2 id="reporting-a-bug-or-asking-for-a-feature"><a class="anchor" href="#reporting-a-bug-or-asking-for-a-feature">Reporting a bug or asking for a feature</a></h2>
+<p>Open an issue on <a href="https://github.com/infosecmonkey/Cadenze/issues" rel="noopener">GitHub</a>. Leave out customer names and meeting content.</p>
+
+<nav class="m-pager" aria-label="Previous and next page"><a class="prev" href="keyboard.html"><span>Previous</span>Keyboard shortcuts</a><span></span></nav>
+  </main>
+</div>
+<footer class="footer">
+  <div class="wrap copyright">Cadenze manual for version 0.2.3 &middot; <a href="../index.html">Cadenze home</a> &middot; <a href="https://github.com/infosecmonkey/Cadenze/blob/main/LICENSE" rel="noopener">MIT license</a></div>
+</footer>
+</body>
+</html>

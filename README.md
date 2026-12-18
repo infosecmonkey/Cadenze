@@ -177,6 +177,10 @@ Press `?` in the app for the full list (it's generated from `src/lib/shortcuts.t
 | Sidebar | `↑` `↓` move, `→` expand / enter, `←` collapse / parent, `Home` `End`, `Enter` open |
 | Dialogs | `Tab` / `Shift+Tab` move, `Enter` submit, `Cmd/Ctrl+Enter` submit from text areas, `Esc` cancel |
 
+## Website
+
+`website/` is the project site: a static landing page plus the user manual, with logos from the brand kit. Its download buttons point to the latest GitHub release, so it doesn't change when a version ships. The manual is written in `docs/manual/*.md`; `npm run site` rebuilds `website/manual/` from it (the sidebar order is in `scripts/build-manual.mjs`). The site has no scripts beyond a small menu and OS-detection file, no trackers and no external assets, so any static host works (GitHub Pages, Netlify, an S3 bucket, or a plain web server).
+
 ## License
 
 [MIT](LICENSE). Copyright (c) 2026 Manny Fernandez.

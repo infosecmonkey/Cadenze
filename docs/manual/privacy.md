@@ -1,0 +1,30 @@
+# Privacy and data
+
+> Where Cadenze keeps your data and when it uses the network.
+
+## Your data stays on your computer
+
+Cadenze keeps everything in a local SQLite database: customers, contacts, meetings, tasks, notes, decisions, transcripts and minutes. Recordings and PDFs are files next to it. There's no Cadenze account, no server and no telemetry.
+
+| System | Data folder |
+|---|---|
+| macOS | `~/Library/Application Support/app.cadenze.desktop/` |
+| Windows | `%APPDATA%\app.cadenze.desktop\` |
+| Linux | `~/.local/share/app.cadenze.desktop/` |
+
+Passwords and API keys are kept in the system keychain, never in the database.
+
+## When Cadenze uses the network
+
+Only for things you turn on or start:
+
+- **AI summaries with a cloud provider:** the meeting text goes to the provider you chose, only when you press **Summarize with**. **See what will be sent** shows it first. Ollama keeps it on your own hardware.
+- **SMTP:** sending minutes through your mail server.
+- **Whisper models:** downloaded once, when you choose one.
+- **Update check:** at launch, Cadenze reads the latest release information from GitHub. Turn it off in **Settings → Updates**.
+
+Transcription runs on your computer. Recordings never leave it.
+
+## Sharing
+
+Data leaves your computer only in files you make: minutes PDFs, `.cadenze` handoff files and backups in folders you choose.

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Backups, handoff and CSV | Cadenze Manual</title>
+  <meta name="description" content="Automatic backups to folders you choose, handing a customer or series to a colleague, and importing tasks from CSV.">
+  <meta name="theme-color" content="#08132D">
+  <link rel="icon" href="../assets/brand/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../assets/brand/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="../assets/brand/apple-touch-icon.png">
+  <link rel="stylesheet" href="../assets/style.css">
+  <link rel="stylesheet" href="../assets/manual.css">
+</head>
+<body class="manual">
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="../index.html" aria-label="Cadenze home">
+      <img src="../assets/brand/logo-dark.svg" alt="Cadenze" width="148" height="48">
+    </a>
+    <nav class="m-top">
+      <a href="index.html">Manual</a>
+      <a href="../index.html#download">Download</a>
+      <a class="btn btn-ghost btn-sm" href="https://github.com/infosecmonkey/Cadenze" rel="noopener">GitHub</a>
+    </nav>
+  </div>
+</header>
+<div class="wrap m-layout">
+  <nav class="m-side" id="contents" aria-label="Manual"><div class="m-group">Start here</div><ul><li><a href="index.html">Overview</a></li><li><a href="installing.html">Installing and updating</a></li><li><a href="getting-started.html">Getting started</a></li></ul><div class="m-group">Meetings</div><ul><li><a href="customers-and-contacts.html">Customers and contacts</a></li><li><a href="series-and-one-offs.html">Series and one-off meetings</a></li><li><a href="running-a-meeting.html">Running a meeting</a></li><li><a href="tasks-notes-decisions.html">Tasks, notes and decisions</a></li></ul><div class="m-group">After the meeting</div><ul><li><a href="recording-and-transcripts.html">Recording and transcripts</a></li><li><a href="ai-summaries.html">AI summaries</a></li><li><a href="minutes-and-sending.html">Minutes and sending</a></li></ul><div class="m-group">Your data</div><ul><li><a href="backups-and-sharing.html" aria-current="page">Backups, handoff and CSV</a></li><li><a href="settings.html">Settings</a></li><li><a href="privacy.html">Privacy and data</a></li></ul><div class="m-group">Help</div><ul><li><a href="keyboard.html">Keyboard shortcuts</a></li><li><a href="troubleshooting.html">Troubleshooting and FAQ</a></li></ul></nav>
+  <main class="m-doc">
+<a class="m-jump" href="#contents">Contents</a>
+<h1>Backups, handoff and CSV</h1>
+<blockquote>
+<p>Automatic backups to folders you choose, handing a customer or series to a colleague, and importing tasks from CSV.</p>
+</blockquote>
+<h2 id="backups"><a class="anchor" href="#backups">Backups</a></h2>
+<p>Open <strong>Settings → Backups</strong> and add one or more folders: Dropbox, iCloud Drive, OneDrive, a NAS. Cadenze writes a zip of the database and the minutes PDFs there:</p>
+<ul>
+<li>once a day,</li>
+<li>when a meeting stops,</li>
+<li>when the app closes,</li>
+<li>before every import.</li>
+</ul>
+<p>To restore, pick a backup on the same screen. The app restarts on the restored data; your current data is backed up and set aside first, so nothing is lost.</p>
+<h2 id="handoff-to-a-colleague"><a class="anchor" href="#handoff-to-a-colleague">Handoff to a colleague</a></h2>
+<p><strong>Export…</strong> on a series or a customer writes a <code>.cadenze</code> file. Your colleague imports it from Home, <strong>Settings → Handoff → Import a Cadenze bundle…</strong>, or Cmd+K → &quot;Import a Cadenze bundle&quot;. Before anything is written, Cadenze shows any differences with what they already have, so a handoff can go back and forth without duplicates. <code>.fmeet</code> files from FortiMeeting import too.</p>
+<h2 id="csv-import"><a class="anchor" href="#csv-import">CSV import</a></h2>
+<ul>
+<li><strong>Tasks for a series:</strong> <strong>Import CSV</strong> on the series page.</li>
+<li><strong>Tasks or notes for a meeting:</strong> Cmd+K → &quot;Import tasks or notes from CSV&quot;.</li>
+</ul>
+<p>Download the template from the same dialog; it shows the columns Cadenze expects.</p>
+
+<nav class="m-pager" aria-label="Previous and next page"><a class="prev" href="minutes-and-sending.html"><span>Previous</span>Minutes and sending</a><a class="next" href="settings.html"><span>Next</span>Settings</a></nav>
+  </main>
+</div>
+<footer class="footer">
+  <div class="wrap copyright">Cadenze manual for version 0.2.3 &middot; <a href="../index.html">Cadenze home</a> &middot; <a href="https://github.com/infosecmonkey/Cadenze/blob/main/LICENSE" rel="noopener">MIT license</a></div>
+</footer>
+</body>
+</html>

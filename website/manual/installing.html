@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Installing and updating | Cadenze Manual</title>
+  <meta name="description" content="Download Cadenze for macOS, Windows or Linux from GitHub, install it, and keep it up to date.">
+  <meta name="theme-color" content="#08132D">
+  <link rel="icon" href="../assets/brand/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../assets/brand/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="../assets/brand/apple-touch-icon.png">
+  <link rel="stylesheet" href="../assets/style.css">
+  <link rel="stylesheet" href="../assets/manual.css">
+</head>
+<body class="manual">
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="../index.html" aria-label="Cadenze home">
+      <img src="../assets/brand/logo-dark.svg" alt="Cadenze" width="148" height="48">
+    </a>
+    <nav class="m-top">
+      <a href="index.html">Manual</a>
+      <a href="../index.html#download">Download</a>
+      <a class="btn btn-ghost btn-sm" href="https://github.com/infosecmonkey/Cadenze" rel="noopener">GitHub</a>
+    </nav>
+  </div>
+</header>
+<div class="wrap m-layout">
+  <nav class="m-side" id="contents" aria-label="Manual"><div class="m-group">Start here</div><ul><li><a href="index.html">Overview</a></li><li><a href="installing.html" aria-current="page">Installing and updating</a></li><li><a href="getting-started.html">Getting started</a></li></ul><div class="m-group">Meetings</div><ul><li><a href="customers-and-contacts.html">Customers and contacts</a></li><li><a href="series-and-one-offs.html">Series and one-off meetings</a></li><li><a href="running-a-meeting.html">Running a meeting</a></li><li><a href="tasks-notes-decisions.html">Tasks, notes and decisions</a></li></ul><div class="m-group">After the meeting</div><ul><li><a href="recording-and-transcripts.html">Recording and transcripts</a></li><li><a href="ai-summaries.html">AI summaries</a></li><li><a href="minutes-and-sending.html">Minutes and sending</a></li></ul><div class="m-group">Your data</div><ul><li><a href="backups-and-sharing.html">Backups, handoff and CSV</a></li><li><a href="settings.html">Settings</a></li><li><a href="privacy.html">Privacy and data</a></li></ul><div class="m-group">Help</div><ul><li><a href="keyboard.html">Keyboard shortcuts</a></li><li><a href="troubleshooting.html">Troubleshooting and FAQ</a></li></ul></nav>
+  <main class="m-doc">
+<a class="m-jump" href="#contents">Contents</a>
+<h1>Installing and updating</h1>
+<blockquote>
+<p>Download Cadenze for macOS, Windows or Linux from GitHub, install it, and keep it up to date.</p>
+</blockquote>
+<p>Every version is published on the <a href="https://github.com/infosecmonkey/Cadenze/releases/latest" rel="noopener">GitHub Releases page</a>. Open the newest release and download the file for your computer from its <strong>Assets</strong> list.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Computer</th>
+<th>File</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Mac (Apple Silicon or Intel), macOS 13 or later</td>
+<td><code>Cadenze_&lt;version&gt;_universal.dmg</code></td>
+<td>Signed and notarized by Apple</td>
+</tr>
+<tr>
+<td>Windows 10 or 11 (64-bit)</td>
+<td><code>Cadenze_&lt;version&gt;_x64-setup.exe</code> or <code>Cadenze_&lt;version&gt;_x64_en-US.msi</code></td>
+<td>Not code-signed yet</td>
+</tr>
+<tr>
+<td>Linux, Debian or Ubuntu</td>
+<td><code>Cadenze_&lt;version&gt;_amd64.deb</code></td>
+<td></td>
+</tr>
+<tr>
+<td>Linux, Fedora or RHEL</td>
+<td><code>Cadenze-&lt;version&gt;-1.x86_64.rpm</code></td>
+<td></td>
+</tr>
+<tr>
+<td>Linux, any distribution</td>
+<td><code>Cadenze_&lt;version&gt;_amd64.AppImage</code></td>
+<td>No install needed</td>
+</tr>
+</tbody></table>
+</div><p>Ignore the <code>.sig</code>, <code>.tar.gz</code> and <code>latest.json</code> files. Cadenze uses them to update itself.</p>
+<h2 id="macos"><a class="anchor" href="#macos">macOS</a></h2>
+<ol>
+<li>Open the <code>.dmg</code>.</li>
+<li>Drag <strong>Cadenze</strong> onto <strong>Applications</strong>.</li>
+<li>Open Cadenze from Applications or Launchpad.</li>
+</ol>
+<p>The app is signed and notarized, so macOS opens it without warnings. The first time you record, macOS asks for microphone access, and for <strong>Screen &amp; System Audio Recording</strong> so the other side of a Teams or Zoom call is recorded too. See <a href="recording-and-transcripts.html">Recording and transcripts</a>.</p>
+<h2 id="windows"><a class="anchor" href="#windows">Windows</a></h2>
+<ol>
+<li>Run the <code>-setup.exe</code> (or the <code>.msi</code> if your company prefers MSI packages).</li>
+<li>Windows SmartScreen may say it protected your PC, because the installer isn&#39;t code-signed yet. Click <strong>More info</strong>, then <strong>Run anyway</strong>.</li>
+<li>Open Cadenze from the Start menu.</li>
+</ol>
+<h2 id="linux"><a class="anchor" href="#linux">Linux</a></h2>
+<ul>
+<li><strong>Debian or Ubuntu:</strong> <code>sudo apt install ./Cadenze_&lt;version&gt;_amd64.deb</code></li>
+<li><strong>Fedora or RHEL:</strong> <code>sudo dnf install ./Cadenze-&lt;version&gt;-1.x86_64.rpm</code></li>
+<li><strong>AppImage:</strong> <code>chmod +x Cadenze_&lt;version&gt;_amd64.AppImage</code>, then run it.</li>
+</ul>
+<h2 id="updates"><a class="anchor" href="#updates">Updates</a></h2>
+<p>When Cadenze starts, it checks GitHub for a newer version. If there is one, a card in the top right offers <strong>Update and restart</strong> or <strong>Later</strong>. The update is downloaded, its signature is checked against the key built into the app, and Cadenze restarts on the new version. Your data isn&#39;t touched.</p>
+<ul>
+<li>To check yourself, open <strong>Settings → Updates → Check now</strong>. The same card shows your current version.</li>
+<li>To stop the check at launch, turn off <strong>Check for updates when Cadenze starts</strong>. You can still use <strong>Check now</strong>.</li>
+<li>On Linux, the <code>.deb</code> and <code>.rpm</code> updates ask for an administrator password. The AppImage updates itself.</li>
+</ul>
+<h2 id="coming-from-fortimeeting"><a class="anchor" href="#coming-from-fortimeeting">Coming from FortiMeeting</a></h2>
+<p>Cadenze was called FortiMeeting until December 2026. The first time Cadenze starts, it moves FortiMeeting&#39;s data into its own folder, so your customers, meetings and minutes carry over. Passwords and API keys move from the Keychain the first time they&#39;re used (macOS may ask once). Old backups and <code>.fmeet</code> handoff files still open in Cadenze.</p>
+<h2 id="building-it-yourself"><a class="anchor" href="#building-it-yourself">Building it yourself</a></h2>
+<p>The source is on <a href="https://github.com/infosecmonkey/Cadenze" rel="noopener">GitHub</a>. The README there lists the prerequisites (Rust, Node.js, CMake) and the build, test and release commands.</p>
+
+<nav class="m-pager" aria-label="Previous and next page"><a class="prev" href="index.html"><span>Previous</span>Overview</a><a class="next" href="getting-started.html"><span>Next</span>Getting started</a></nav>
+  </main>
+</div>
+<footer class="footer">
+  <div class="wrap copyright">Cadenze manual for version 0.2.3 &middot; <a href="../index.html">Cadenze home</a> &middot; <a href="https://github.com/infosecmonkey/Cadenze/blob/main/LICENSE" rel="noopener">MIT license</a></div>
+</footer>
+</body>
+</html>

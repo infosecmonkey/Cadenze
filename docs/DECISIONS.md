@@ -533,3 +533,9 @@ Two questions from Phase 1 got no answer, so I used the safer default for each. 
 - **Why:** testing 0.2.2, you couldn't find where to add a one-off's participants: the grey "One-off meeting" link above the title doesn't read as a button, and the sidebar folder only opens and closes.
 - **What:** a **People** button next to Minutes in every meeting's header opens the same picker as the series page (role per contact, "Gets minutes"), and the roll call reloads after saving. For a one-off it's titled "Meeting people" and its roles read "Not in meeting". In a series meeting it edits the series' people, as the series page does.
 
+## Project website (2026-12-17)
+
+- **What:** `website/`, a static site in the brand kit's navy and gradient: a landing page and a 15-page user manual built from `docs/manual/*.md` by `npm run site` (marked, a dev-only dependency), following the Net3PO site's pattern.
+- **Downloads** link to `releases/latest` rather than a file, because file names carry the version; the page names the file to pick for each system.
+- **No tracking and no network requests:** no web fonts, analytics or CDN, and no inline scripts or styles, so a strict Content-Security-Policy works. The hero shows an HTML mockup of the meeting screen with fictional names rather than a screenshot of real data.
+

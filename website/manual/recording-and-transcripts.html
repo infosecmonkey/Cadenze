@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Recording and transcripts | Cadenze Manual</title>
+  <meta name="description" content="Record a meeting, transcribe it on your computer, put names on each voice, or import a transcript from FluidVoice.">
+  <meta name="theme-color" content="#08132D">
+  <link rel="icon" href="../assets/brand/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../assets/brand/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="../assets/brand/apple-touch-icon.png">
+  <link rel="stylesheet" href="../assets/style.css">
+  <link rel="stylesheet" href="../assets/manual.css">
+</head>
+<body class="manual">
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="../index.html" aria-label="Cadenze home">
+      <img src="../assets/brand/logo-dark.svg" alt="Cadenze" width="148" height="48">
+    </a>
+    <nav class="m-top">
+      <a href="index.html">Manual</a>
+      <a href="../index.html#download">Download</a>
+      <a class="btn btn-ghost btn-sm" href="https://github.com/infosecmonkey/Cadenze" rel="noopener">GitHub</a>
+    </nav>
+  </div>
+</header>
+<div class="wrap m-layout">
+  <nav class="m-side" id="contents" aria-label="Manual"><div class="m-group">Start here</div><ul><li><a href="index.html">Overview</a></li><li><a href="installing.html">Installing and updating</a></li><li><a href="getting-started.html">Getting started</a></li></ul><div class="m-group">Meetings</div><ul><li><a href="customers-and-contacts.html">Customers and contacts</a></li><li><a href="series-and-one-offs.html">Series and one-off meetings</a></li><li><a href="running-a-meeting.html">Running a meeting</a></li><li><a href="tasks-notes-decisions.html">Tasks, notes and decisions</a></li></ul><div class="m-group">After the meeting</div><ul><li><a href="recording-and-transcripts.html" aria-current="page">Recording and transcripts</a></li><li><a href="ai-summaries.html">AI summaries</a></li><li><a href="minutes-and-sending.html">Minutes and sending</a></li></ul><div class="m-group">Your data</div><ul><li><a href="backups-and-sharing.html">Backups, handoff and CSV</a></li><li><a href="settings.html">Settings</a></li><li><a href="privacy.html">Privacy and data</a></li></ul><div class="m-group">Help</div><ul><li><a href="keyboard.html">Keyboard shortcuts</a></li><li><a href="troubleshooting.html">Troubleshooting and FAQ</a></li></ul></nav>
+  <main class="m-doc">
+<a class="m-jump" href="#contents">Contents</a>
+<h1>Recording and transcripts</h1>
+<blockquote>
+<p>Record a meeting, transcribe it on your computer, put names on each voice, or import a transcript from FluidVoice.</p>
+</blockquote>
+<h2 id="recording"><a class="anchor" href="#recording">Recording</a></h2>
+<p>Press <strong>Record</strong> in a running meeting. Audio stays on your computer as compact Opus files. <strong>Record</strong> again stops recording; the meeting keeps running.</p>
+<ul>
+<li><strong>macOS:</strong> the call itself (the remote voices in Teams, Zoom or any other call app) is recorded as a second track alongside your microphone, so the transcript can tell you apart from &quot;Remote&quot;. macOS asks once for <strong>Screen &amp; System Audio Recording</strong> permission; you can turn this off in <strong>Settings → Transcription</strong>. Headphones give the cleanest separation.</li>
+<li><strong>Windows and Linux:</strong> recording uses the microphone.</li>
+</ul>
+<h2 id="transcripts"><a class="anchor" href="#transcripts">Transcripts</a></h2>
+<p>When the meeting stops, the recording is transcribed on your computer with Whisper. Download a model once in <strong>Settings → Transcription</strong> (<code>small.en</code> is the default; larger models are slower and more accurate). No audio leaves your computer.</p>
+<p>The transcript is on the meeting&#39;s <strong>Transcript</strong> card, ready for the <a href="ai-summaries.html">AI summary</a>.</p>
+<h2 id="names-for-each-speaker-macwhisper"><a class="anchor" href="#names-for-each-speaker-macwhisper">Names for each speaker (MacWhisper)</a></h2>
+<p>To label each speaker, choose <strong>MacWhisper</strong> under <strong>Settings → Transcription → Engine</strong> (macOS, requires MacWhisper). Cadenze still records; MacWhisper makes the transcript with the model selected in its app. Then use <strong>Who&#39;s who</strong> on the Transcript card to put real names on each voice before summarizing.</p>
+<h2 id="fluidvoice"><a class="anchor" href="#fluidvoice">FluidVoice</a></h2>
+<p>If you record calls with FluidVoice&#39;s meeting recorder (FluidMeet), Cadenze can import those transcripts with speaker names and times:</p>
+<ol>
+<li>In FluidVoice&#39;s settings, turn on its <strong>Local API</strong>.</li>
+<li>Record the call with FluidMeet.</li>
+<li>On the meeting&#39;s Transcript card, press <strong>From FluidVoice</strong>. Cadenze suggests the recording that overlaps the meeting.</li>
+</ol>
+<p>Your own voice is labelled with your first name, and anyone FluidVoice couldn&#39;t name appears in <strong>Who&#39;s who</strong>. <strong>Settings → Transcription</strong> shows whether FluidVoice is answering and holds its port (47733 by default).</p>
+<h2 id="before-you-record"><a class="anchor" href="#before-you-record">Before you record</a></h2>
+<p>Recording laws differ by place, and some require everyone&#39;s consent. Cadenze reminds you the first time you record in each series. Tell everyone, and keep recordings only as long as you need them.</p>
+
+<nav class="m-pager" aria-label="Previous and next page"><a class="prev" href="tasks-notes-decisions.html"><span>Previous</span>Tasks, notes and decisions</a><a class="next" href="ai-summaries.html"><span>Next</span>AI summaries</a></nav>
+  </main>
+</div>
+<footer class="footer">
+  <div class="wrap copyright">Cadenze manual for version 0.2.3 &middot; <a href="../index.html">Cadenze home</a> &middot; <a href="https://github.com/infosecmonkey/Cadenze/blob/main/LICENSE" rel="noopener">MIT license</a></div>
+</footer>
+</body>
+</html>

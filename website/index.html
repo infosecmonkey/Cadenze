@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cadenze | Meet. Capture. Assign. Follow Up.</title>
+  <meta name="description" content="Cadenze is a free, open-source desktop app for running recurring and one-off customer meetings: roll call, tasks, notes, decisions, recording, local transcripts, AI summaries and PDF minutes. macOS, Windows and Linux. Your data stays on your computer.">
+  <meta property="og:title" content="Cadenze | Meet. Capture. Assign. Follow Up.">
+  <meta property="og:description" content="Free, open-source desktop app for running customer meetings and following up on them. macOS, Windows and Linux. Your data stays on your computer.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="assets/brand/social.png">
+  <meta name="theme-color" content="#08132D">
+  <link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/brand/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#top" aria-label="Cadenze home">
+      <img src="assets/brand/logo-dark.svg" alt="Cadenze" width="148" height="48">
+    </a>
+    <button class="nav-toggle" aria-label="Open menu" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
+    <nav class="nav-links">
+      <a href="#how">How it works</a>
+      <a href="#features">Features</a>
+      <a href="#download">Download</a>
+      <a href="#faq">FAQ</a>
+      <a href="manual/index.html">Manual</a>
+      <a class="btn btn-ghost btn-sm" href="https://github.com/infosecmonkey/Cadenze" rel="noopener">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow">Free &amp; open source &middot; macOS &middot; Windows &middot; Linux</p>
+        <h1>Run the meeting.<br><span class="grad-text">Follow up on every task.</span></h1>
+        <p class="lede">Cadenze runs your recurring and one-off customer meetings: roll call, tasks, notes and decisions as people talk, then a transcript, a summary and PDF minutes in the inbox of everyone who should have them. Open tasks carry into the next meeting, so nothing gets lost between calls.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" id="hero-download" href="https://github.com/infosecmonkey/Cadenze/releases/latest" rel="noopener">Download Cadenze</a>
+          <a class="btn btn-ghost" href="manual/getting-started.html">Read the guide</a>
+        </div>
+        <p class="hero-note" id="hero-note">Free and open source. Releases on GitHub.</p>
+      </div>
+
+      <!-- App mockup drawn in HTML from the real layout. All names are fictional. -->
+      <div class="app" aria-hidden="true">
+        <div class="app-bar"><i></i><i></i><i></i><span>Cadenze</span></div>
+        <div class="app-body">
+          <aside class="app-side">
+            <div class="side-head">Customers</div>
+            <div class="side-item">Bluewater Labs</div>
+            <div class="side-item l1">Contacts</div>
+            <div class="side-item l1">Bi-weekly project</div>
+            <div class="side-item l2">Dashboard</div>
+            <div class="side-item l2 active">Dec 17, 2026</div>
+            <div class="side-item l2">Dec 3, 2026</div>
+            <div class="side-item l1">Quarterly review</div>
+            <div class="side-item l1">One-off meetings</div>
+            <div class="side-item l2">Network kickoff</div>
+            <div class="side-item">Granite Health</div>
+            <div class="side-item">Orchard Foods</div>
+          </aside>
+          <div class="app-main">
+            <div class="m-head">
+              <div>
+                <div class="m-crumb">Bluewater Labs &rsaquo; Bi-weekly project</div>
+                <div class="m-title">Dec 17</div>
+              </div>
+              <div class="m-actions">
+                <span class="chip chip-rec">Rec</span>
+                <span class="chip chip-time">00:24:10</span>
+                <span class="chip">People</span>
+                <span class="chip">Minutes</span>
+                <span class="chip chip-stop">Stop</span>
+              </div>
+            </div>
+            <div class="roll">
+              <span class="who in">Dana Whitfield</span>
+              <span class="who in">Priya Raman</span>
+              <span class="who in">Marcus Lee</span>
+              <span class="who">Jo Alvarez</span>
+            </div>
+            <div class="feed">
+              <div class="item sel">
+                <div class="item-top"><span class="badge b-task">TASK</span><span class="key">BWL-0042</span><span class="item-title">Move the branch VPNs to the new hub</span><span class="status s-prog">In progress</span></div>
+                <div class="item-sub">Priya Raman &middot; due Jan 9 &middot; "Two of five sites cut over; the rest after the freeze."</div>
+                <div class="bar"><b class="w60"></b></div>
+              </div>
+              <div class="item">
+                <div class="item-top"><span class="badge b-task">TASK</span><span class="key">BWL-0039</span><span class="item-title">Send the updated licensing quote</span><span class="status s-late">Delayed</span></div>
+                <div class="bar"><b class="w25"></b></div>
+              </div>
+              <div class="item">
+                <div class="item-top"><span class="badge b-dec">DECISION</span><span class="item-title">Keep the old hub until all sites are moved</span></div>
+              </div>
+              <div class="item">
+                <div class="item-top"><span class="badge b-note">NOTE</span><span class="item-title">Change freeze runs Dec 20 to Jan 3</span></div>
+              </div>
+            </div>
+            <div class="entry"><kbd>T</kbd> task <kbd>N</kbd> note <kbd>D</kbd> decision <span>&middot; Type and press Enter</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STRIP -->
+  <section class="strip">
+    <div class="strip-inner">
+      <span>Free &amp; open source (MIT)</span>
+      <span>Your data stays on your computer</span>
+      <span>Transcribed on your computer</span>
+      <span>No account, no telemetry</span>
+      <span>macOS &middot; Windows &middot; Linux</span>
+    </div>
+  </section>
+
+  <!-- HOW -->
+  <section class="section" id="how">
+    <div class="wrap">
+      <p class="eyebrow">How it works</p>
+      <h2>Meet. Capture. Assign. Follow Up.</h2>
+      <p class="section-lede">Every customer meeting follows the same arc. Cadenze gives each step a place, so the next meeting starts where the last one ended.</p>
+      <div class="flow">
+        <div class="step">
+          <span class="step-num">01</span>
+          <h3>Meet</h3>
+          <p>Press Start. Check people in on the roll call, with how they joined. Record the call if everyone agrees.</p>
+        </div>
+        <div class="step">
+          <span class="step-num">02</span>
+          <h3>Capture</h3>
+          <p>Type T, N or D and press Enter: a task, a note or a decision, without leaving the keyboard while people talk.</p>
+        </div>
+        <div class="step">
+          <span class="step-num">03</span>
+          <h3>Assign</h3>
+          <p>Every task gets a key like <span class="grad-text">ACME-0042</span>, an owner or a team, a due date and a status that turns Delayed by itself.</p>
+        </div>
+        <div class="step">
+          <span class="step-num">04</span>
+          <h3>Follow up</h3>
+          <p>Generate PDF minutes, send them through Outlook or SMTP, and walk into the next meeting with every open task already on screen.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section class="section section-alt" id="features">
+    <div class="wrap">
+      <p class="eyebrow">Features</p>
+      <h2>Everything a meeting leaves behind</h2>
+      <p class="section-lede">Built by a Systems Engineer for anyone who has to remember what was promised to whom, and by when.</p>
+      <div class="feat-grid">
+        <article class="feat">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></svg></div>
+          <h3>Series and one-off meetings</h3>
+          <p>Weekly calls, quarterly reviews and single workshops, organized by customer. Tasks stay with the series until they're done. <a href="manual/series-and-one-offs.html">More</a></p>
+        </article>
+        <article class="feat">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/></svg></div>
+          <h3>Roll call that means something</h3>
+          <p>Customer, your company and partners, checked in with a time and how they joined: in person, web or phone. It all lands in the minutes. <a href="manual/running-a-meeting.html">More</a></p>
+        </article>
+        <article class="feat">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div>
+          <h3>Tasks with a memory</h3>
+          <p>Keys, owners, teams, severity, due dates and a timeline of updates from every meeting they came up in. Duplicates merge cleanly. <a href="manual/tasks-notes-decisions.html">More</a></p>
+        </article>
+        <article class="feat">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg></div>
+          <h3>Recording and local transcripts</h3>
+          <p>Your mic and, on macOS, the call itself. Transcribed on your computer with Whisper, or imported from MacWhisper or FluidVoice with speaker names. <a href="manual/recording-and-transcripts.html">More</a></p>
+        </article>
+        <article class="feat">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.94 14.06 4 20"/><path d="m14 4 6 6"/><path d="M12 2 2 12l4 4 10-10-4-4Z"/><path d="M20 14v4"/><path d="M22 16h-4"/></svg></div>
+          <h3>AI summaries, your choice</h3>
+          <p>Claude, OpenAI, Gemini, Azure OpenAI, or Ollama on your own hardware. See exactly what will be sent before anything is. <a href="manual/ai-summaries.html">More</a></p>
+        </article>
+        <article class="feat">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/></svg></div>
+          <h3>Minutes people actually get</h3>
+          <p>A clean PDF, sent as an Outlook draft or over SMTP. Every send is logged per person, so "I never got it" takes one click to fix. <a href="manual/minutes-and-sending.html">More</a></p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- WHY -->
+  <section class="section" id="why">
+    <div class="wrap">
+      <p class="eyebrow">Why Cadenze</p>
+      <h2>Your meetings are your customers' business</h2>
+      <p class="section-lede">Meeting notes hold names, plans, problems and promises. Cadenze keeps them on your computer instead of someone else's server.</p>
+      <div class="why-grid">
+        <div class="why">
+          <h3>Local first</h3>
+          <p>One database on your computer. Works fully offline; only the optional cloud AI summaries and SMTP use the network.</p>
+        </div>
+        <div class="why">
+          <h3>Keys in the keychain</h3>
+          <p>API keys and mail passwords live in your system keychain, never in the database or a settings file.</p>
+        </div>
+        <div class="why">
+          <h3>Backups you control</h3>
+          <p>Daily and after every meeting, to Dropbox, iCloud Drive, OneDrive or a NAS. Restore from the same screen.</p>
+        </div>
+        <div class="why">
+          <h3>Hand off, don't lose</h3>
+          <p>Moving an account to a colleague? Export the customer or series to a file; they import it with every task and its history.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DOWNLOAD -->
+  <section class="section section-alt" id="download">
+    <div class="wrap">
+      <p class="eyebrow">Download</p>
+      <h2>Get Cadenze</h2>
+      <p class="section-lede">Every platform's installer is on the latest GitHub release. Open it, then pick your file under <strong>Assets</strong>.</p>
+
+      <div class="dl-grid">
+        <a class="dl" data-os="mac" href="https://github.com/infosecmonkey/Cadenze/releases/latest" rel="noopener">
+          <span class="dl-os">macOS</span>
+          <span class="dl-sub">macOS 13 or later, Apple Silicon and Intel. Signed and notarized.</span>
+          <span class="dl-file">Cadenze_&lt;version&gt;_universal.dmg</span>
+          <span class="dl-go">Download &rarr;</span>
+        </a>
+        <a class="dl" data-os="win" href="https://github.com/infosecmonkey/Cadenze/releases/latest" rel="noopener">
+          <span class="dl-os">Windows</span>
+          <span class="dl-sub">Windows 10 or 11, 64-bit.</span>
+          <span class="dl-file">Cadenze_&lt;version&gt;_x64-setup.exe or .msi</span>
+          <span class="dl-go">Download &rarr;</span>
+        </a>
+        <a class="dl" data-os="linux" href="https://github.com/infosecmonkey/Cadenze/releases/latest" rel="noopener">
+          <span class="dl-os">Linux</span>
+          <span class="dl-sub">Debian/Ubuntu, Fedora/RHEL, or any distribution.</span>
+          <span class="dl-file">.deb &middot; .rpm &middot; .AppImage</span>
+          <span class="dl-go">Download &rarr;</span>
+        </a>
+      </div>
+
+      <div class="steps-grid">
+        <div class="how">
+          <h3>Install on macOS</h3>
+          <ol>
+            <li>Open the <code>.dmg</code>.</li>
+            <li>Drag Cadenze onto Applications.</li>
+            <li>Open it. When you first record, allow the microphone and Screen &amp; System Audio Recording.</li>
+          </ol>
+        </div>
+        <div class="how">
+          <h3>Install on Windows</h3>
+          <ol>
+            <li>Run the <code>-setup.exe</code> (or the <code>.msi</code>).</li>
+            <li>If SmartScreen appears, click <strong>More info</strong>, then <strong>Run anyway</strong>. The installer isn't code-signed yet.</li>
+            <li>Open Cadenze from the Start menu.</li>
+          </ol>
+        </div>
+        <div class="how">
+          <h3>Install on Linux</h3>
+          <ol>
+            <li>Debian/Ubuntu: <code>sudo apt install ./Cadenze_*_amd64.deb</code></li>
+            <li>Fedora/RHEL: <code>sudo dnf install ./Cadenze-*.x86_64.rpm</code></li>
+            <li>AppImage: <code>chmod +x</code> it, then run it.</li>
+          </ol>
+        </div>
+      </div>
+
+      <p class="dl-note">Cadenze checks for new versions when it starts and offers <strong>Update and restart</strong>; updates are signed and verified before they install. Turn this off in Settings &rarr; Updates.</p>
+      <p class="dl-note">New here? Read <a href="manual/installing.html">Installing and updating</a>, then <a href="manual/getting-started.html">Getting started</a>. Prefer to build it yourself? The source is on <a href="https://github.com/infosecmonkey/Cadenze" rel="noopener">GitHub</a>.</p>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section" id="faq">
+    <div class="wrap narrow">
+      <p class="eyebrow">FAQ</p>
+      <h2>Questions people ask first</h2>
+
+      <details>
+        <summary>Is Cadenze really free?</summary>
+        <p>Yes. It's free and open source under the MIT license. The code is on GitHub for anyone to read, audit or contribute to.</p>
+      </details>
+      <details>
+        <summary>Where is my data stored?</summary>
+        <p>In a local database on your computer, with recordings and PDFs next to it. There's no Cadenze account or server. API keys and mail passwords are kept in your system keychain. See <a href="manual/privacy.html">Privacy and data</a>.</p>
+      </details>
+      <details>
+        <summary>Does it send my meetings to an AI?</summary>
+        <p>Only if you ask it to. AI summaries are optional, and you pick the provider, including Ollama on your own hardware. "See what will be sent" shows the exact text first. Transcription always runs on your computer.</p>
+      </details>
+      <details>
+        <summary>Can it record the other side of a Teams or Zoom call?</summary>
+        <p>On macOS, yes: the call's audio is recorded as a second track next to your microphone, so the transcript tells you apart from the remote side. On Windows and Linux, recording uses the microphone. Always tell everyone before you record.</p>
+      </details>
+      <details>
+        <summary>Does it work for meetings that aren't recurring?</summary>
+        <p>Yes. A one-off meeting has everything a series meeting has: roll call, tasks, notes, decisions, recording and minutes. If it turns into a regular meeting, make it a series and its open tasks carry forward.</p>
+      </details>
+      <details>
+        <summary>How do I send the minutes?</summary>
+        <p>Generate the PDF on the Minutes page, then send it as an Outlook draft with everything filled in, or directly over SMTP. Each send is logged per person, so you can resend to anyone who missed it.</p>
+      </details>
+      <details>
+        <summary>Can I share a customer with a colleague?</summary>
+        <p>Yes. Export a customer or series to a <code>.cadenze</code> file. Your colleague imports it, and Cadenze shows what's different before anything is written.</p>
+      </details>
+      <details>
+        <summary>I used FortiMeeting. Do I lose anything?</summary>
+        <p>No. Cadenze is FortiMeeting, renamed. The first time it starts, it moves your FortiMeeting data over. Old backups and <code>.fmeet</code> files still open.</p>
+      </details>
+      <details>
+        <summary>How do I report a bug or ask for a feature?</summary>
+        <p>Open an issue on <a href="https://github.com/infosecmonkey/Cadenze/issues" rel="noopener">GitHub</a>. Please leave out customer names and meeting content. The <a href="manual/troubleshooting.html">troubleshooting page</a> answers the common questions.</p>
+      </details>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <div class="footer-brand">
+      <a class="brand" href="#top"><img src="assets/brand/logo-dark.svg" alt="Cadenze" width="105" height="34"></a>
+      <p>Built by <a href="https://infosecmonkey.com" rel="noopener">InfoSecMonkey</a>. Meet. Capture. Assign. Follow Up.</p>
+    </div>
+    <nav class="footer-links">
+      <a href="manual/index.html">Manual</a>
+      <a href="https://github.com/infosecmonkey/Cadenze" rel="noopener">GitHub</a>
+      <a href="https://github.com/infosecmonkey/Cadenze/releases" rel="noopener">Releases</a>
+      <a href="https://github.com/infosecmonkey/Cadenze/issues" rel="noopener">Issues</a>
+      <a href="https://infosecmonkey.com" rel="noopener">InfoSecMonkey</a>
+    </nav>
+  </div>
+  <div class="wrap copyright">&copy; <span id="year">2026</span> Cadenze &middot; <a href="https://github.com/infosecmonkey/Cadenze/blob/main/LICENSE" rel="noopener">MIT license</a></div>
+</footer>
+
+<script src="assets/main.js"></script>
+</body>
+</html>
