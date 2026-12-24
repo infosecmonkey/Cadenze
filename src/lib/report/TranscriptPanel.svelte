@@ -21,6 +21,12 @@
   const save = new Autosave();
   // svelte-ignore state_referenced_locally
   let text = $state(meeting.transcript ?? '');
+  // Recordings don't sync: one made on another Mac isn't here to play or transcribe.
+  let audioHere = $state(true);
+  $effect(() => {
+    if (meeting.audio_path) api.recordingHere(meeting.id).then((h) => (audioHere = h), () => {});
+  });
+  const audio = $derived(!!meeting.audio_path && audioHere);
   let job = $state<Job | null>(null);
   let model = $state<WhisperModel | null>(null);
   let timer: ReturnType<typeof setInterval> | undefined;
@@ -186,14 +192,14 @@
   <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
     <h2 id="transcript-heading" class="card-title">
       Transcript
-      {#if meeting.audio_path}<span class="chip">Recorded</span>{/if}
+      {#if audio}<span class="chip">Recorded</span>{:else if meeting.audio_path}<span class="chip" title="Recordings stay on the Mac that made them; the transcript syncs">Recorded on another Mac</span>{/if}
     </h2>
     <div class="flex items-center gap-2">
       {#if !running && !fluid}
-        <button class="btn py-1 text-xs {text || meeting.audio_path ? '' : 'btn-primary'}" onclick={openFluid}>From FluidVoice</button>
+        <button class="btn py-1 text-xs {text || audio ? '' : 'btn-primary'}" onclick={openFluid}>From FluidVoice</button>
       {/if}
       <span class="text-xs text-subtle" aria-live="polite">{save.state === 'saved' ? 'Saved' : save.state === 'saving' ? 'Saving…' : ''}</span>
-      {#if meeting.audio_path}
+      {#if audio}
         <button class="btn py-1 text-xs" onclick={() => api.revealRecording(meeting.id).catch((e) => toast.error(errorMessage(e)))}>Show recording in Finder</button>
         {#if !running && (macWhisper || model?.downloaded)}
           <button class="btn py-1 text-xs {text ? '' : 'btn-primary'}" onclick={transcribe} title={text ? 'Replaces the text below' : ''}>
@@ -269,7 +275,7 @@
     <p class="mb-3 text-sm text-danger" role="alert">{job.message}</p>
   {/if}
 
-  {#if !macWhisper && meeting.audio_path && model && !model.downloaded}
+  {#if !macWhisper && audio && model && !model.downloaded}
     <div class="mb-3 rounded-xl border border-line bg-surface-2 p-3 text-sm">
       {#if downloading}
         <div class="flex items-center gap-3" role="status">
@@ -306,7 +312,7 @@
               {#each v.samples as sample, i (i)}
                 {@const key = `${v.label}:${i}`}
                 <div class="mt-0.5 flex items-center gap-1.5">
-                  {#if meeting.audio_path && sample.start !== null}
+                  {#if audio && sample.start !== null}
                     <button
                       class="grid size-5 shrink-0 place-items-center rounded-full border border-line text-muted hover:border-accent hover:text-accent {playing === key ? 'border-accent text-accent' : ''}"
                       aria-label="{playing === key ? 'Stop' : 'Play'} {v.label} at {clock(sample.start)}"
@@ -341,7 +347,7 @@
     oninput={edit}
     onblur={() => save.flush()}
     disabled={running}
-    placeholder={meeting.audio_path
+    placeholder={audio
       ? 'Transcribe the recording, or paste a transcript here.'
       : 'No recording. Import one from FluidVoice, turn on Record during a meeting, or paste a transcript here.'}
   ></textarea>

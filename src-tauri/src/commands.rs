@@ -496,7 +496,18 @@ pub async fn set_meeting_summary(state: S<'_>, id: String, text: String) -> AppR
 
 #[tauri::command]
 pub async fn list_reports(state: S<'_>, meeting_id: String) -> AppResult<Vec<ReportView>> {
-    domain_report::list_for_meeting(&state.pool, &meeting_id).await
+    let mut views = domain_report::list_for_meeting(&state.pool, &meeting_id).await?;
+    report::mark_files(&state.profile_dir, &mut views);
+    Ok(views)
+}
+
+#[tauri::command]
+pub async fn recording_here(state: S<'_>, meeting_id: String) -> AppResult<bool> {
+    let m = meeting::get(&state.pool, &meeting_id).await?;
+    Ok(report::recording_here(
+        &state.profile_dir,
+        m.audio_path.as_deref(),
+    ))
 }
 
 #[tauri::command]
@@ -985,7 +996,10 @@ pub async fn sync_join(
 
 #[tauri::command]
 pub async fn sync_now(state: S<'_>) -> AppResult<Option<sync::engine::Report>> {
-    state.sync.sync_now(&state.pool).await
+    state
+        .sync
+        .sync_now(&state.pool, Some(&state.profile_dir))
+        .await
 }
 
 #[tauri::command]

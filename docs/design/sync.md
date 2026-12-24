@@ -1,6 +1,6 @@
 # Design: sync between your own machines
 
-Status: **approved 2026-12-24; phases 1–4 built**: the sync engine and its screens inside the app (off until set up), and the server in `sync-server/` with an install script. Written 2026-12-24.
+Status: **approved 2026-12-24; phases 1–5 built**: the sync engine, minutes PDFs and the screens inside the app (off until set up), and the server in `sync-server/` with an install script. Written 2026-12-24.
 
 ## 1. Goal
 
@@ -308,7 +308,23 @@ Each phase ships behind the Sync setting, which stays off by default, so release
   - Rust: a meeting running on another device; restore catch-up; the service with an in-memory vault.
   - Playwright: the bridge runs a real server; set up, phrase, sync, turn off; validation errors.
 
-## 19. Decisions to record when this is approved
+## 19. Phase 5 as built
+
+- **Migration 0018:**
+  - `minutes_report.pdf_sha256` syncs with the row.
+  - `sync_files_sent`, not synced, records which files this device has uploaded (or downloaded, so they're on the server already).
+- **A round** (`src/sync/files.rs`) is now: pull, then hash any unhashed PDFs here (a local change, so the row goes out with its hash), then upload unsent PDFs, then push rows, then download PDFs that rows point at and that aren't here. A PDF is always on the server before the row that names it reaches another device, except for rows synced before this phase.
+- **Blob names** are a keyed hash of the PDF's SHA-256 (`SyncKey::blob_name`), so the server can't recognise a file it has seen elsewhere.
+  - The blob is a 24-byte nonce followed by XChaCha20-Poly1305 ciphertext, with associated data `… / file / sha256`.
+  - The download is checked against the hash before it's written, through a temporary file and a rename.
+- **Paths** in synced rows must be plain relative paths inside the profile (`files::safe_path`); anything else is skipped.
+- **Screens:**
+  - A minutes version whose PDF hasn't arrived says it's on its way, and hides Open, Show in Finder and Send.
+  - A recording made on another Mac shows "Recorded on another Mac", with no Transcribe or playback.
+  - The versions list refreshes when files arrive.
+- **Not done (phase 6):** removing blobs from the server that no row needs any more.
+
+## 20. Decisions to record when this is approved
 
 - Local-first sync, not a hosted database.
 - Tailscale-only server, not knockd. fwknop if a public path is ever needed.

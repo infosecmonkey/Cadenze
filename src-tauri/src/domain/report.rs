@@ -13,6 +13,9 @@ pub struct MinutesReport {
     pub meeting_id: String,
     pub version: i64,
     pub pdf_path: String,
+    /// Set by sync (see `sync::files`).
+    #[serde(default)]
+    pub pdf_sha256: Option<String>,
     pub generated_at: String,
     pub created_at: String,
     pub updated_at: String,
@@ -58,6 +61,8 @@ pub struct ReportView {
     pub file_name: String,
     /// Newest first.
     pub distributions: Vec<Distribution>,
+    /// The PDF is on this device (with sync, it can still be on its way).
+    pub on_disk: bool,
 }
 
 /// `{CustomerShort}_{SeriesName}_{YYYY-MM-DD}_Minutes_v{n}.pdf`, with the
@@ -92,6 +97,7 @@ fn view(report: MinutesReport, distributions: Vec<Distribution>) -> ReportView {
             .filter(|d| d.report_id == report.id)
             .collect(),
         file_name,
+        on_disk: true,
         report,
     }
 }

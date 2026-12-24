@@ -152,7 +152,18 @@ async fn dispatch(pool: &SqlitePool, profile: &Path, cmd: &str, a: &Value) -> Ap
         "get_dashboard" => ok(dashboard::load(p, &s("seriesId")?).await?),
         "get_minutes" => ok(report::minutes::build(p, &s("meetingId")?).await?),
         "set_meeting_summary" => ok(meeting::set_summary(p, &s("id")?, arg(a, "text")?).await?),
-        "list_reports" => ok(domain_report::list_for_meeting(p, &s("meetingId")?).await?),
+        "list_reports" => {
+            let mut v = domain_report::list_for_meeting(p, &s("meetingId")?).await?;
+            cadenze_lib::report::mark_files(profile, &mut v);
+            ok(v)
+        }
+        "recording_here" => {
+            let m = meeting::get(p, &s("meetingId")?).await?;
+            ok(cadenze_lib::report::recording_here(
+                profile,
+                m.audio_path.as_deref(),
+            ))
+        }
         "generate_report" => ok(report::generate(p, profile, &s("meetingId")?).await?),
         // Nothing to open in a headless test run.
         "open_report" | "reveal_report" => ok(()),
@@ -218,7 +229,7 @@ async fn dispatch(pool: &SqlitePool, profile: &Path, cmd: &str, a: &Value) -> Ap
         "sync_join" => ok(sync()
             .join(p, &s("server")?, &s("code")?, &s("phrase")?)
             .await?),
-        "sync_now" => ok(sync().sync_now(p).await?),
+        "sync_now" => ok(sync().sync_now(p, Some(profile)).await?),
         "sync_phrase" => ok(sync().phrase()?),
         "sync_turn_off" => ok(sync().turn_off(p).await?),
         "sync_held" => ok(cadenze_lib::sync::service::held(p).await?),
@@ -284,6 +295,10 @@ async fn dispatch(pool: &SqlitePool, profile: &Path, cmd: &str, a: &Value) -> Ap
         .await?),
         "generate_sample_data" => ok(cadenze_lib::sample::generate(p).await?),
         "set_audio_path_for_test" => {
+            // A stand-in file: a path with nothing behind it reads as a
+            // recording made on another Mac.
+            std::fs::create_dir_all(profile.join("media/audio"))?;
+            std::fs::write(profile.join("media/audio/test.opus"), b"")?;
             ok(meeting::set_audio_path(p, &s("id")?, "media/audio/test.opus").await?)
         }
         "macwhisper_status" => ok(

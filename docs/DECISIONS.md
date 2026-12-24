@@ -574,3 +574,10 @@ Two questions from Phase 1 got no answer, so I used the safer default for each. 
 - **Meetings started on another device** are tracked through a table that isn't synced (`meeting_here`), so this device never stops another one's running meeting on close or relaunch.
 - **Restoring a backup on a synced device** catches it up with the server (newest edit wins, as everywhere), instead of rolling every Mac back. Rolling back for good means turning sync off first. This keeps devices from silently disagreeing.
 
+## Minutes PDFs in sync (2026-12-24)
+
+- **What:** phase 5 of `docs/design/sync.md`. Minutes PDFs sync, encrypted. Recordings still don't.
+- **Each report row carries its PDF's SHA-256.** Devices know what to fetch and can check what arrived. Old reports get their hash on the first round on the device that has the file.
+- **Blobs are stored under a keyed hash** of the SHA-256, not the hash itself, so the server learns nothing from matching names.
+- **PDFs go up before the rows that point at them,** so another Mac rarely sees a report without its file. When it does, the report says the PDF is on its way.
+

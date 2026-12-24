@@ -48,7 +48,9 @@ struct Device {
 
 impl Device {
     async fn sync(&self) -> Report {
-        engine::run(&self.pool, &self.api, &self.key).await.unwrap()
+        engine::run(&self.pool, &self.api, &self.key, None)
+            .await
+            .unwrap()
     }
 }
 
@@ -321,7 +323,7 @@ async fn a_child_that_arrives_before_its_parent_waits_for_it() {
 
     // A new device pulling one change per page sees children first.
     let laptop = srv.join("Laptop", &mini.key.to_phrase()).await;
-    engine::run_with_page(&laptop.pool, &laptop.api, &laptop.key, 1)
+    engine::run_with_page(&laptop.pool, &laptop.api, &laptop.key, 1, None)
         .await
         .unwrap();
     let r = laptop.sync().await;
@@ -409,7 +411,7 @@ async fn a_revoked_device_is_told_so() {
     cadenze_sync::revoke(&srv.state.pool, "Office Mac")
         .await
         .unwrap();
-    let err = engine::run(&mini.pool, &mini.api, &mini.key)
+    let err = engine::run(&mini.pool, &mini.api, &mini.key, None)
         .await
         .err()
         .unwrap();
@@ -534,7 +536,7 @@ async fn the_service_keeps_the_sign_in_and_runs_rounds() {
     assert_eq!(mini.phrase().unwrap(), phrase);
     // Already on: setting up again is refused.
     assert!(mini.set_up(&pool, &srv.base, "X").await.is_err());
-    let r = mini.sync_now(&pool).await.unwrap().unwrap();
+    let r = mini.sync_now(&pool, None).await.unwrap().unwrap();
     assert!(r.pushed > 0);
 
     let laptop_pool = crate::db::test_pool().await;
@@ -543,7 +545,7 @@ async fn the_service_keeps_the_sign_in_and_runs_rounds() {
         .join(&laptop_pool, &srv.base, &srv.code("Laptop").await, &phrase)
         .await
         .unwrap();
-    laptop.sync_now(&laptop_pool).await.unwrap();
+    laptop.sync_now(&laptop_pool, None).await.unwrap();
     let st = laptop.status(&laptop_pool).await.unwrap();
     assert!(st.state.enabled && st.state.last_error.is_none());
     assert_eq!(st.local_customers, 1);
@@ -552,10 +554,80 @@ async fn the_service_keeps_the_sign_in_and_runs_rounds() {
 
     laptop.turn_off(&laptop_pool).await.unwrap();
     assert!(laptop.phrase().is_err(), "the sign-in is forgotten");
-    assert!(laptop.sync_now(&laptop_pool).await.unwrap().is_none());
+    assert!(laptop.sync_now(&laptop_pool, None).await.unwrap().is_none());
     assert_eq!(
         laptop.status(&laptop_pool).await.unwrap().local_customers,
         1,
         "data stays"
     );
+}
+
+#[tokio::test]
+async fn minutes_pdfs_travel_encrypted_and_arrive_intact() {
+    let srv = server().await;
+    let (pool, _, meeting_id) = seeded().await;
+    let mini = srv.first(pool).await;
+    let mini_dir = std::env::temp_dir().join(format!("cadenze-mini-{}", util::new_id()));
+    let laptop_dir = std::env::temp_dir().join(format!("cadenze-laptop-{}", util::new_id()));
+    let report = crate::report::generate(&mini.pool, &mini_dir, &meeting_id)
+        .await
+        .unwrap();
+    let pdf = std::fs::read(mini_dir.join(&report.report.pdf_path)).unwrap();
+
+    let up = engine::run(&mini.pool, &mini.api, &mini.key, Some(&mini_dir))
+        .await
+        .unwrap();
+    assert_eq!(up.files.uploaded, 1, "{up:?}");
+    // The server holds one blob, and it isn't the PDF.
+    let blobs: Vec<_> = std::fs::read_dir(&srv.state.blobs)
+        .unwrap()
+        .flatten()
+        .collect();
+    assert_eq!(blobs.len(), 1);
+    let stored = std::fs::read(blobs[0].path()).unwrap();
+    assert!(!stored.windows(4).any(|w| w == b"%PDF"));
+
+    let laptop = srv.join("Laptop", &mini.key.to_phrase()).await;
+    let down = engine::run(&laptop.pool, &laptop.api, &laptop.key, Some(&laptop_dir))
+        .await
+        .unwrap();
+    assert_eq!(down.files.downloaded, 1, "{down:?}");
+    assert_eq!(
+        std::fs::read(laptop_dir.join(&report.report.pdf_path)).unwrap(),
+        pdf
+    );
+    let mut views = crate::domain::report::list_for_meeting(&laptop.pool, &meeting_id)
+        .await
+        .unwrap();
+    crate::report::mark_files(&laptop_dir, &mut views);
+    assert!(views[0].on_disk);
+
+    // Nothing more to do on either side.
+    let again = engine::run(&laptop.pool, &laptop.api, &laptop.key, Some(&laptop_dir))
+        .await
+        .unwrap();
+    assert_eq!(again.files, Default::default());
+    mini.sync().await;
+    assert_same(&mini, &laptop).await;
+
+    // A PDF that isn't uploaded yet is waited for, not an error.
+    let third_dir = std::env::temp_dir().join(format!("cadenze-third-{}", util::new_id()));
+    std::fs::remove_file(mini_dir.join(&report.report.pdf_path)).unwrap();
+    let v2 = crate::report::generate(&mini.pool, &mini_dir, &meeting_id)
+        .await
+        .unwrap();
+    std::fs::remove_file(mini_dir.join(&v2.report.pdf_path)).unwrap(); // lost before upload
+    mini.sync().await;
+    let third = srv.join("Studio", &mini.key.to_phrase()).await;
+    let r = engine::run(&third.pool, &third.api, &third.key, Some(&third_dir))
+        .await
+        .unwrap();
+    assert_eq!(
+        (r.files.downloaded, r.files.waiting),
+        (1, 0),
+        "v2 never got a hash, so isn't asked for: {r:?}"
+    );
+    for d in [mini_dir, laptop_dir, third_dir] {
+        let _ = std::fs::remove_dir_all(d);
+    }
 }

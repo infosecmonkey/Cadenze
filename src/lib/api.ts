@@ -218,6 +218,7 @@ export const api = {
   importFluidVoice: (meetingId: string, recording: FluidVoiceRecording) =>
     invoke<Meeting>('import_fluidvoice', { meetingId, recording }),
   ollamaModels: (url: string) => invoke<OllamaModel[]>('ollama_models', { url }),
+  recordingHere: (meetingId: string) => invoke<boolean>('recording_here', { meetingId }),
   syncStatus: () => invoke<SyncStatus>('sync_status'),
   syncSetUp: (server: string, code: string) => invoke<string>('sync_set_up', { server, code }),
   syncJoin: (server: string, code: string, phrase: string) => invoke<void>('sync_join', { server, code, phrase }),

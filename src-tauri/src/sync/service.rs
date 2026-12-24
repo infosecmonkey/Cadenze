@@ -2,6 +2,7 @@
 //! a round every minute in the background (and on demand), and a status for
 //! the screens. The rounds themselves are in [`super::engine`].
 
+use std::path::Path;
 use std::sync::Mutex as StdMutex;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::Duration;
@@ -192,7 +193,12 @@ impl Service {
     }
 
     /// Runs a round now, unless sync is off. One round at a time.
-    pub async fn sync_now(&self, pool: &SqlitePool) -> AppResult<Option<Report>> {
+    /// `profile` is the folder minutes PDFs live under; `None` syncs rows only.
+    pub async fn sync_now(
+        &self,
+        pool: &SqlitePool,
+        profile: Option<&Path>,
+    ) -> AppResult<Option<Report>> {
         let _round = self.round.lock().await;
         let state = super::state(pool).await?;
         if !state.enabled {
@@ -204,7 +210,7 @@ impl Service {
             let server = state
                 .server_url
                 .ok_or_else(|| AppError::Validation("No sync server is set".into()))?;
-            engine::run(pool, &Api::new(&server, &token)?, &key).await
+            engine::run(pool, &Api::new(&server, &token)?, &key, profile).await
         }
         .await;
         self.running.store(false, Ordering::Relaxed);
@@ -216,7 +222,7 @@ impl Service {
                 .await?;
         }
         let report = outcome?;
-        if report.applied > 0 || !report.rekeyed.is_empty() {
+        if report.applied > 0 || !report.rekeyed.is_empty() || report.files.downloaded > 0 {
             self.changes.fetch_add(1, Ordering::Relaxed);
         }
         *self.last_report.lock().expect("report") = Some(report.clone());
@@ -230,10 +236,10 @@ impl Service {
 
     /// The background loop: a round shortly after launch, then every
     /// [`INTERVAL`] or when nudged. Errors are kept in `sync_state`.
-    pub async fn run_forever(&self, pool: SqlitePool) {
+    pub async fn run_forever(&self, pool: SqlitePool, profile: std::path::PathBuf) {
         tokio::time::sleep(Duration::from_secs(3)).await;
         loop {
-            if let Err(e) = self.sync_now(&pool).await {
+            if let Err(e) = self.sync_now(&pool, Some(&profile)).await {
                 eprintln!("sync: {e}");
             }
             tokio::select! {

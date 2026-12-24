@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
+  import { syncWatch } from '../sync.svelte';
   import Icon from '../components/Icon.svelte';
   import PageHeader from '../components/PageHeader.svelte';
   import { api } from '../api';
@@ -65,6 +66,15 @@
     }
   }
   onMount(load);
+
+  // A PDF or edit from another Mac arrived: refresh the versions list.
+  let seenSync = untrack(() => syncWatch.changes);
+  $effect(() => {
+    if (syncWatch.changes !== seenSync) {
+      seenSync = syncWatch.changes;
+      api.listReports(meetingId).then((r) => (reports = r), () => {});
+    }
+  });
 
   function editSummary() {
     const text = summary;
@@ -267,7 +277,12 @@
               <span class="text-xs text-subtle">{formatDateTime(r.generated_at)}</span>
             </div>
             <p class="truncate font-mono text-[11px] text-muted" title={r.file_name}>{r.file_name}</p>
-            <div class="flex flex-wrap gap-1.5">
+            {#if !r.on_disk}
+              <p class="text-xs text-muted" data-testid="pdf-on-its-way">
+                <Icon name="sync" size={12} class="inline" /> The PDF is on its way from your other Mac.
+              </p>
+            {/if}
+            <div class="flex flex-wrap gap-1.5" class:hidden={!r.on_disk}>
               <button class="btn py-1 text-xs" onclick={() => run(() => api.openReport(r.id))}>Open</button>
               <button class="btn py-1 text-xs" onclick={() => run(() => api.revealReport(r.id))}>Show in Finder</button>
               <button class="btn btn-primary py-1 text-xs" onclick={() => openSend(r)}><Icon name="send" size={13} /> {r.distributions.length ? 'Send again' : 'Send'}</button>

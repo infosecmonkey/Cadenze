@@ -172,6 +172,70 @@ impl SyncKey {
     }
 }
 
+impl SyncKey {
+    /// The name a file is stored under on the server: a keyed hash of its
+    /// SHA-256, so the server can't match files it might already know.
+    pub fn blob_name(&self, sha256: &str) -> String {
+        let mut h = Sha256::new();
+        h.update(b"cadenze-sync blob v1\n");
+        h.update(self.0);
+        h.update(sha256.as_bytes());
+        hex(&h.finalize())
+    }
+
+    /// Seals a file as one blob: 24-byte nonce, then ciphertext.
+    pub fn seal_file(&self, sha256: &str, plaintext: &[u8]) -> Vec<u8> {
+        let nonce: [u8; 24] = random();
+        let mut out = nonce.to_vec();
+        out.extend(
+            self.cipher()
+                .encrypt(
+                    &XNonce::from(nonce),
+                    Payload {
+                        msg: plaintext,
+                        aad: file_aad(sha256).as_bytes(),
+                    },
+                )
+                .expect("encryption can't fail for in-memory data"),
+        );
+        out
+    }
+
+    /// Opens a blob from [`seal_file`](Self::seal_file) and checks that the
+    /// contents have the expected SHA-256.
+    pub fn open_file(&self, sha256: &str, blob: &[u8]) -> AppResult<Vec<u8>> {
+        let bad = || AppError::Validation("A synced file couldn't be read".into());
+        if blob.len() < 24 {
+            return Err(bad());
+        }
+        let (nonce, ct) = blob.split_at(24);
+        let nonce: [u8; 24] = nonce.try_into().expect("24 bytes");
+        let plain = self
+            .cipher()
+            .decrypt(
+                &XNonce::from(nonce),
+                Payload {
+                    msg: ct,
+                    aad: file_aad(sha256).as_bytes(),
+                },
+            )
+            .map_err(|_| bad())?;
+        if sha256_hex(&plain) != sha256 {
+            return Err(bad());
+        }
+        Ok(plain)
+    }
+}
+
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// Lowercase hex SHA-256 of `bytes`.
+pub fn sha256_hex(bytes: &[u8]) -> String {
+    hex(&Sha256::digest(bytes))
+}
+
 /// Associated data for a row change.
 pub fn row_aad(table: &str, row_id: &str, schema: i64) -> String {
     format!("{AAD_PREFIX}\nrow\n{table}\n{row_id}\n{schema}")
@@ -216,6 +280,22 @@ mod tests {
         assert_eq!(SyncKey::from_secret(&k.to_secret()).unwrap(), k);
         assert!(SyncKey::from_secret("nope").is_err());
         assert_eq!(format!("{k:?}"), "SyncKey(…)");
+    }
+
+    #[test]
+    fn files_seal_under_a_name_the_server_cant_link_to_their_contents() {
+        let (k, other) = (SyncKey::generate(), SyncKey::generate());
+        let pdf = b"%PDF-1.7 minutes";
+        let sha = sha256_hex(pdf);
+        let name = k.blob_name(&sha);
+        assert_eq!(name.len(), 64);
+        assert_ne!(name, sha);
+        assert_ne!(name, other.blob_name(&sha), "differs per key");
+        let blob = k.seal_file(&sha, pdf);
+        assert_eq!(k.open_file(&sha, &blob).unwrap(), pdf);
+        assert!(other.open_file(&sha, &blob).is_err());
+        assert!(k.open_file(&sha256_hex(b"else"), &blob).is_err());
+        assert!(k.open_file(&sha, &blob[..10]).is_err());
     }
 
     #[test]

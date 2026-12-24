@@ -20,7 +20,7 @@ Only for things you turn on or start:
 
 - **AI summaries with a cloud provider:** the meeting text goes to the provider you chose, only when you press **Summarize with**. **See what will be sent** shows it first. Ollama keeps it on your own hardware.
 - **SMTP:** sending minutes through your mail server.
-- **Sync, if you set it up:** your data goes to your own sync server, encrypted on this Mac first with a key only your Macs have. Recordings don't sync. See [Sync between your Macs](sync.md).
+- **Sync, if you set it up:** your data goes to your own sync server, encrypted on this Mac first with a key only your Macs have. Minutes PDFs sync the same way; recordings don't. See [Sync between your Macs](sync.md).
 - **Whisper models:** downloaded once, when you choose one.
 - **Update check:** at launch, Cadenze reads the latest release information from GitHub. Turn it off in **Settings → Updates**.
 

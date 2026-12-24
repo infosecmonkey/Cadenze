@@ -4,7 +4,7 @@
 
 Sync is for one person with several Macs: say, a desk Mac for most meetings and a laptop for travel. Everything is encrypted on your Mac before it leaves. The server only stores data it can't read, and it's reachable only from your own private network (Tailscale), not from the internet.
 
-**What syncs:** customers, contacts, series, meetings, roll call, tasks and their updates, notes, decisions, transcripts and AI summaries, and the history of minutes sent.
+**What syncs:** customers, contacts, series, meetings, roll call, tasks and their updates, notes, decisions, transcripts and AI summaries, the minutes PDFs, and the history of minutes sent.
 **What doesn't:** recordings (they stay on the Mac that made them) and Settings.
 
 ## 1. Run the server
@@ -48,6 +48,8 @@ If that Mac already has data of its own, it's merged with what's on the server: 
 - **Task numbers:** if two Macs both create `ACME-0042` while offline, the one made first keeps the number, and the other becomes the next free one. You're told when one of yours is renumbered.
 - **A meeting running on another Mac** shows **Running on another Mac** in its header. You can follow along and add notes, and they sync. Recording stays on the Mac running the meeting. Closing Cadenze here doesn't stop it there.
 - **Waiting to sync:** now and then a record can't be added yet: usually something it belongs to hasn't arrived, or both Macs created a contact with the same email, or a customer with the same short code. Settings → Sync lists these. Most clear on the next sync. **Discard** leaves that record on the other Mac only.
+- **Minutes PDFs** follow a moment after their meeting. Until a PDF arrives, its version says *The PDF is on its way from your other Mac*.
+- **Recordings** stay on the Mac that made them. Elsewhere the meeting shows *Recorded on another Mac*, and its transcript and summary are there as usual.
 - **A newer Cadenze on another Mac:** its changes wait until you update this one. Nothing is lost.
 
 ## Restoring a backup on a synced Mac

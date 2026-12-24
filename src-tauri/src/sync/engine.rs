@@ -2,6 +2,7 @@
 //! this device's queued changes. See docs/design/sync.md, sections 5 and 6.
 
 use std::collections::{HashMap, HashSet};
+use std::path::Path;
 
 use serde::Serialize;
 use serde_json::Value;
@@ -40,6 +41,8 @@ pub struct Report {
     pub pushed: usize,
     /// Another device runs a newer Cadenze: its changes wait until this one updates.
     pub needs_update: bool,
+    /// Minutes PDFs sent and fetched.
+    pub files: super::files::FileReport,
 }
 
 fn s(v: &Value) -> &str {
@@ -71,8 +74,14 @@ fn order_case() -> String {
 }
 
 /// Runs one full round. Records the outcome in `sync_state` either way.
-pub async fn run(pool: &SqlitePool, api: &Api, key: &SyncKey) -> AppResult<Report> {
-    run_with_page(pool, api, key, PAGE).await
+/// With `files` (the profile folder), minutes PDFs sync too.
+pub async fn run(
+    pool: &SqlitePool,
+    api: &Api,
+    key: &SyncKey,
+    files: Option<&Path>,
+) -> AppResult<Report> {
+    run_with_page(pool, api, key, PAGE, files).await
 }
 
 pub(crate) async fn run_with_page(
@@ -80,6 +89,7 @@ pub(crate) async fn run_with_page(
     api: &Api,
     key: &SyncKey,
     page: usize,
+    files: Option<&Path>,
 ) -> AppResult<Report> {
     if !super::state(pool).await?.enabled {
         return Err(AppError::Validation("Sync is off on this device".into()));
@@ -87,7 +97,14 @@ pub(crate) async fn run_with_page(
     let mut report = Report::default();
     let outcome = async {
         pull(pool, api, key, page, &mut report).await?;
-        push(pool, api, key, page, &mut report).await
+        if let Some(profile) = files {
+            super::files::upload(pool, api, key, profile, &mut report.files).await?;
+        }
+        push(pool, api, key, page, &mut report).await?;
+        if let Some(profile) = files {
+            super::files::download(pool, api, key, profile, &mut report.files).await?;
+        }
+        Ok::<(), AppError>(())
     }
     .await;
     report.held = sqlx::query_scalar("SELECT COUNT(*) FROM sync_held")

@@ -16,6 +16,7 @@
 pub mod client;
 pub mod crypto;
 pub mod engine;
+pub mod files;
 pub mod service;
 
 use serde::Serialize;
@@ -178,6 +179,9 @@ pub async fn disable(pool: &SqlitePool) -> AppResult<SyncState> {
         .execute(&mut *tx)
         .await?;
     sqlx::query("DELETE FROM sync_held")
+        .execute(&mut *tx)
+        .await?;
+    sqlx::query("DELETE FROM sync_files_sent")
         .execute(&mut *tx)
         .await?;
     tx.commit().await?;

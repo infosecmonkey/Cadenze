@@ -19,6 +19,21 @@ pub fn absolute(profile: &Path, relative: &str) -> PathBuf {
     profile.join(relative)
 }
 
+/// Marks which reports' PDFs are on this device.
+pub fn mark_files(profile: &Path, views: &mut [ReportView]) {
+    for v in views {
+        v.on_disk =
+            crate::sync::files::safe_path(profile, &v.report.pdf_path).is_some_and(|p| p.exists());
+    }
+}
+
+/// Whether the meeting's recording is on this device (recordings don't sync).
+pub fn recording_here(profile: &Path, audio_path: Option<&str>) -> bool {
+    audio_path
+        .and_then(|rel| crate::sync::files::safe_path(profile, rel))
+        .is_some_and(|p| p.exists())
+}
+
 /// Renders the meeting's minutes as a new version and stores the PDF.
 pub async fn generate(
     pool: &SqlitePool,

@@ -105,8 +105,8 @@ pub fn run() {
             spawn_backup_schedule(pool.clone(), profile_dir.clone());
             let sync = std::sync::Arc::new(sync::service::Service::keychain());
             {
-                let (sync, pool) = (sync.clone(), pool.clone());
-                tauri::async_runtime::spawn(async move { sync.run_forever(pool).await });
+                let (sync, pool, profile) = (sync.clone(), pool.clone(), profile_dir.clone());
+                tauri::async_runtime::spawn(async move { sync.run_forever(pool, profile).await });
             }
             app.manage(AppState {
                 pool,
@@ -198,6 +198,7 @@ pub fn run() {
             commands::import_bundle,
             commands::list_backups,
             commands::backup_now,
+            commands::recording_here,
             commands::sync_status,
             commands::sync_set_up,
             commands::sync_join,

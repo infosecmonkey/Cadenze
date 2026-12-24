@@ -184,20 +184,26 @@ impl Api {
         Ok(())
     }
 
-    pub async fn get_blob(&self, sha256: &str) -> AppResult<Vec<u8>> {
+    /// A stored file, or `None` if the server doesn't have it (yet).
+    pub async fn get_blob(&self, name: &str) -> AppResult<Option<Vec<u8>>> {
         let res = self
             .http
-            .get(format!("{}/v1/blobs/{sha256}", self.base))
+            .get(format!("{}/v1/blobs/{name}", self.base))
             .bearer_auth(&self.token)
             .send()
             .await
             .map_err(|e| unreachable(&self.base, e))?;
-        Ok(check(&self.base, res)
-            .await?
-            .bytes()
-            .await
-            .map_err(|e| unreachable(&self.base, e))?
-            .to_vec())
+        if res.status() == reqwest::StatusCode::NOT_FOUND {
+            return Ok(None);
+        }
+        Ok(Some(
+            check(&self.base, res)
+                .await?
+                .bytes()
+                .await
+                .map_err(|e| unreachable(&self.base, e))?
+                .to_vec(),
+        ))
     }
 }
 

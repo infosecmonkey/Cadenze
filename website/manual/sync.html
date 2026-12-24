@@ -35,7 +35,7 @@
 <p>Keep Cadenze the same on each of your Macs through a small sync server that you run yourself. Optional, and off until you set it up.</p>
 </blockquote>
 <p>Sync is for one person with several Macs: say, a desk Mac for most meetings and a laptop for travel. Everything is encrypted on your Mac before it leaves. The server only stores data it can&#39;t read, and it&#39;s reachable only from your own private network (Tailscale), not from the internet.</p>
-<p><strong>What syncs:</strong> customers, contacts, series, meetings, roll call, tasks and their updates, notes, decisions, transcripts and AI summaries, and the history of minutes sent.
+<p><strong>What syncs:</strong> customers, contacts, series, meetings, roll call, tasks and their updates, notes, decisions, transcripts and AI summaries, the minutes PDFs, and the history of minutes sent.
 <strong>What doesn&#39;t:</strong> recordings (they stay on the Mac that made them) and Settings.</p>
 <h2 id="1-run-the-server"><a class="anchor" href="#1-run-the-server">1. Run the server</a></h2>
 <p>You need a small Linux server (Debian or Ubuntu) that&#39;s on your Tailscale network. On it:</p>
@@ -69,6 +69,8 @@ sudo bash install.sh --firewall
 <li><strong>Task numbers:</strong> if two Macs both create <code>ACME-0042</code> while offline, the one made first keeps the number, and the other becomes the next free one. You&#39;re told when one of yours is renumbered.</li>
 <li><strong>A meeting running on another Mac</strong> shows <strong>Running on another Mac</strong> in its header. You can follow along and add notes, and they sync. Recording stays on the Mac running the meeting. Closing Cadenze here doesn&#39;t stop it there.</li>
 <li><strong>Waiting to sync:</strong> now and then a record can&#39;t be added yet: usually something it belongs to hasn&#39;t arrived, or both Macs created a contact with the same email, or a customer with the same short code. Settings → Sync lists these. Most clear on the next sync. <strong>Discard</strong> leaves that record on the other Mac only.</li>
+<li><strong>Minutes PDFs</strong> follow a moment after their meeting. Until a PDF arrives, its version says <em>The PDF is on its way from your other Mac</em>.</li>
+<li><strong>Recordings</strong> stay on the Mac that made them. Elsewhere the meeting shows <em>Recorded on another Mac</em>, and its transcript and summary are there as usual.</li>
 <li><strong>A newer Cadenze on another Mac:</strong> its changes wait until you update this one. Nothing is lost.</li>
 </ul>
 <h2 id="restoring-a-backup-on-a-synced-mac"><a class="anchor" href="#restoring-a-backup-on-a-synced-mac">Restoring a backup on a synced Mac</a></h2>

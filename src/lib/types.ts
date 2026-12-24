@@ -450,6 +450,8 @@ export interface ReportView extends Row {
   generated_at: string;
   file_name: string;
   distributions: Distribution[];
+  /** The PDF is on this Mac (with sync, it can still be on its way). */
+  on_disk: boolean;
 }
 
 export interface SendRequest {
@@ -744,6 +746,7 @@ export interface SyncReport {
   rekeyed: { old_key: string; new_key: string }[];
   pushed: number;
   needs_update: boolean;
+  files: { uploaded: number; downloaded: number; waiting: number };
 }
 
 export interface SyncStatus {
