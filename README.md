@@ -179,7 +179,7 @@ Press `?` in the app for the full list (it's generated from `src/lib/shortcuts.t
 
 ## Sync server
 
-`sync-server/` is `cadenze-sync`, the optional server for syncing between your own devices: an encrypted change log reached only over Tailscale. See its [README](sync-server/README.md) and the design in `docs/design/sync.md`. The app doesn't use it yet.
+`sync-server/` is `cadenze-sync`, the optional server for syncing between your own devices: an encrypted change log reached only over Tailscale. Set it up with `sync-server/deploy/install.sh` (see its [README](sync-server/README.md)), then **Settings → Sync** in the app. How it works: `docs/design/sync.md`; how to use it: `docs/manual/sync.md`.
 
 ## Website
 

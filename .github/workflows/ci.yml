@@ -44,6 +44,11 @@ jobs:
         if: runner.os == 'Linux'
         working-directory: src-tauri
         run: cargo fmt --check
+      # The app alone first: --all-targets also turns on dev-dependency
+      # features, which can hide a feature the app itself is missing.
+      - name: Clippy (app)
+        working-directory: src-tauri
+        run: cargo clippy -- -D warnings
       - name: Clippy
         working-directory: src-tauri
         run: cargo clippy --all-targets -- -D warnings
