@@ -631,3 +631,118 @@ async fn minutes_pdfs_travel_encrypted_and_arrive_intact() {
         let _ = std::fs::remove_dir_all(d);
     }
 }
+
+#[tokio::test]
+async fn an_offline_round_loses_nothing_and_isnt_reported_as_a_fault() {
+    let srv = server().await;
+    let (pool, _, meeting_id) = seeded().await;
+    let mini = srv.first(pool).await;
+    mini.sync().await;
+    note::create(&mini.pool, &meeting_id, "Written on the plane".into())
+        .await
+        .unwrap();
+    let before = state(&mini.pool).await.unwrap();
+    assert_eq!(before.pending, 1);
+
+    // Nothing listens here.
+    let dead = {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        format!("http://{}", l.local_addr().unwrap())
+    };
+    let offline = Api::new(&dead, "cz_unused").unwrap();
+    let err = engine::run(&mini.pool, &offline, &mini.key, None)
+        .await
+        .err()
+        .unwrap();
+    assert!(matches!(err, crate::error::AppError::Offline(_)), "{err:?}");
+    let after = state(&mini.pool).await.unwrap();
+    assert_eq!(
+        (after.pending, after.cursor),
+        (before.pending, before.cursor)
+    );
+    assert!(after.last_error.is_none(), "offline isn't an error to show");
+
+    // Back online: it goes out, and the laptop gets it.
+    assert_eq!(mini.sync().await.pushed, 1);
+    let laptop = srv.join("Laptop", &mini.key.to_phrase()).await;
+    laptop.sync().await;
+    assert_eq!(
+        note::list_for_meeting(&laptop.pool, &meeting_id)
+            .await
+            .unwrap()
+            .len(),
+        2
+    );
+}
+
+#[tokio::test]
+async fn the_service_backs_off_while_offline_and_says_so() {
+    use super::service::{MemoryVault, Service};
+    let srv = server().await;
+    let (pool, _, _) = seeded().await;
+    let svc = Service::new(Box::new(MemoryVault::default()));
+    svc.set_up(&pool, &srv.base, &srv.code("Office Mac").await)
+        .await
+        .unwrap();
+    // Point it at an address nothing answers.
+    let dead = {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        format!("http://{}", l.local_addr().unwrap())
+    };
+    sqlx::query("UPDATE sync_state SET server_url = ?")
+        .bind(&dead)
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert!(svc.sync_now(&pool, None).await.is_err());
+    let st = svc.status(&pool).await.unwrap();
+    assert!(st.offline && st.state.last_error.is_none());
+
+    sqlx::query("UPDATE sync_state SET server_url = ?")
+        .bind(&srv.base)
+        .execute(&pool)
+        .await
+        .unwrap();
+    svc.sync_now(&pool, None).await.unwrap();
+    assert!(!svc.status(&pool).await.unwrap().offline);
+}
+
+#[tokio::test]
+async fn long_transcripts_go_in_several_requests_and_a_huge_one_doesnt_block_the_rest() {
+    let srv = server().await;
+    let (pool, series_id, _) = seeded().await;
+    // Twelve meetings with ~1 MB transcripts (over one request's worth), and
+    // one with 3 MB (more than the server takes for a row).
+    let mut huge = String::new();
+    for i in 0..13 {
+        let m = fixtures::meeting(
+            &pool,
+            &series_id,
+            &format!("2026-11-{:02}T15:00:00Z", i + 1),
+        )
+        .await;
+        let size = if i == 12 { 3_000_000 } else { 1_000_000 };
+        sqlx::query("UPDATE meeting SET transcript = ? WHERE id = ?")
+            .bind("word ".repeat(size / 5))
+            .bind(&m.id)
+            .execute(&pool)
+            .await
+            .unwrap();
+        if i == 12 {
+            huge = m.id;
+        }
+    }
+    let mini = srv.first(pool).await;
+    let r = mini.sync().await;
+    assert_eq!(r.too_large, [format!("meeting {huge}")]);
+    assert_eq!(state(&mini.pool).await.unwrap().pending, 0);
+
+    let laptop = srv.join("Laptop", &mini.key.to_phrase()).await;
+    laptop.sync().await;
+    let n: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM meeting WHERE length(transcript) > 900000")
+            .fetch_one(&laptop.pool)
+            .await
+            .unwrap();
+    assert_eq!(n, 12);
+}

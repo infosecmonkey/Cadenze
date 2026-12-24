@@ -581,3 +581,10 @@ Two questions from Phase 1 got no answer, so I used the safer default for each. 
 - **Blobs are stored under a keyed hash** of the SHA-256, not the hash itself, so the server learns nothing from matching names.
 - **PDFs go up before the rows that point at them,** so another Mac rarely sees a report without its file. When it does, the report says the PDF is on its way.
 
+## Sync hardening (2026-12-24)
+
+- **Offline is its own error kind** (`AppError::Offline`). It shows as "Offline · changes wait", not as a problem, and rounds back off up to 5 minutes. Focusing the window or stopping a meeting syncs at once.
+- **Pushes are split by size,** and a single row too large for the server is left out and reported, so it can't block everything behind it.
+- **Server blobs aren't garbage-collected.** The server can't know which files are still needed, and the volume is tiny. Deleting minutes by mistake would be far worse than keeping a few megabytes.
+- **Settings don't sync** in this first version.
+

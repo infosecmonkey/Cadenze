@@ -223,6 +223,7 @@ export const api = {
   syncSetUp: (server: string, code: string) => invoke<string>('sync_set_up', { server, code }),
   syncJoin: (server: string, code: string, phrase: string) => invoke<void>('sync_join', { server, code, phrase }),
   syncNow: () => invoke<SyncReport | null>('sync_now'),
+  syncNudge: () => invoke<void>('sync_nudge'),
   syncPhrase: () => invoke<string>('sync_phrase'),
   syncTurnOff: () => invoke<void>('sync_turn_off'),
   syncHeld: () => invoke<HeldRow[]>('sync_held'),

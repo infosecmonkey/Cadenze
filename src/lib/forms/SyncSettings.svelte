@@ -81,6 +81,7 @@
         const sent = r.pushed ? `${r.pushed} out` : '';
         toast.success(got || sent ? `Synced: ${[got, sent].filter(Boolean).join(', ')}` : 'Up to date');
         for (const k of r.rekeyed) toast.success(`${k.old_key} is now ${k.new_key}: another Mac used that number first`);
+        if (r.too_large.length) toast.error(`${r.too_large.length} record${r.too_large.length === 1 ? ' is' : 's are'} too large to sync (a transcript over about 1.5 MB) and stay on this Mac`);
       }
     } catch (e) {
       toast.error(errorMessage(e));
@@ -141,6 +142,12 @@
       <dt class="text-muted">Waiting to send</dt>
       <dd class="tabular-nums">{st.pending}</dd>
     </dl>
+    {#if st.offline}
+      <p class="rounded-lg bg-surface px-3 py-2 text-sm text-muted" data-testid="sync-offline">
+        Can't reach the server right now (is Tailscale connected?). Changes are kept on this Mac and go out once it's
+        back.
+      </p>
+    {/if}
     {#if st.last_error}
       <p class="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">{st.last_error}</p>
     {/if}

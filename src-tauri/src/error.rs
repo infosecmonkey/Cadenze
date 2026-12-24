@@ -19,6 +19,10 @@ pub enum AppError {
     Io(#[from] std::io::Error),
     #[error("Email could not be sent: {0}")]
     Mail(String),
+    /// A server couldn't be reached (no network, Tailscale off). Not a fault
+    /// to report loudly: sync just tries again later.
+    #[error("{0}")]
+    Offline(String),
 }
 
 impl AppError {
@@ -31,6 +35,7 @@ impl AppError {
             AppError::Conflict(_) => "conflict",
             AppError::Io(_) => "io",
             AppError::Mail(_) => "mail",
+            AppError::Offline(_) => "offline",
         }
     }
 }

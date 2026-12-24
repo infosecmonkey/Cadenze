@@ -230,6 +230,10 @@ async fn dispatch(pool: &SqlitePool, profile: &Path, cmd: &str, a: &Value) -> Ap
             .join(p, &s("server")?, &s("code")?, &s("phrase")?)
             .await?),
         "sync_now" => ok(sync().sync_now(p, Some(profile)).await?),
+        "sync_nudge" => {
+            sync().nudge();
+            ok(())
+        }
         "sync_phrase" => ok(sync().phrase()?),
         "sync_turn_off" => ok(sync().turn_off(p).await?),
         "sync_held" => ok(cadenze_lib::sync::service::held(p).await?),

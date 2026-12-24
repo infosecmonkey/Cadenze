@@ -1,6 +1,6 @@
 # Design: sync between your own machines
 
-Status: **approved 2026-12-24; phases 1–5 built**: the sync engine, minutes PDFs and the screens inside the app (off until set up), and the server in `sync-server/` with an install script. Written 2026-12-24.
+Status: **approved 2026-12-24; all six phases built**: the sync engine, minutes PDFs, the screens and hardening inside the app (off until set up), and the server in `sync-server/` with an install script. Written 2026-12-24.
 
 ## 1. Goal
 
@@ -209,7 +209,7 @@ None of this changes the version 1 wire format beyond adding fields, so version 
 
 1. **Where customer data may live.** ~~Open~~ **Settled for the first user:** their data may live on their own server, and every device they plan to use is already on their tailnet. Anyone else running this should check their employer's data-handling policy before syncing work meetings to a personal server, and whether a work laptop may join a personal tailnet.
 2. **Recordings:** ~~Open~~ **Decided 2026-12-24: transcripts only, no recordings.**
-3. **Settings:** should "Your company", the minutes email templates and the AI provider choice (not the keys) sync? The suggestion is to add a small synced settings subset in version 1.1.
+3. **Settings:** for now they don't sync (decided 2026-12-24). Later: should "Your company", the minutes email templates and the AI provider choice (not the keys) sync? The suggestion is to add a small synced settings subset in version 1.1.
 4. **Updates across devices:** devices on different Cadenze versions sync only while their schema matches or is older. A device that's behind is asked to update. In practice the in-app updater keeps them close.
 5. **Clock skew beyond NTP:** covered by the monotonic `updated_at` rule. A hybrid logical clock is the fallback if it's ever a problem.
 
@@ -324,7 +324,28 @@ Each phase ships behind the Sync setting, which stays off by default, so release
   - The versions list refreshes when files arrive.
 - **Not done (phase 6):** removing blobs from the server that no row needs any more.
 
-## 20. Decisions to record when this is approved
+## 20. Phase 6 as built
+
+- **Offline is not a fault.** A server that can't be reached (no network, Tailscale off, or `tailscale serve` answering 502–504) is `AppError::Offline`.
+  - It isn't stored as `last_error`.
+  - The sidebar says *Offline · changes wait*.
+  - Nothing queued is lost, and the cursor doesn't move (tested).
+- **Back-off:** after failed rounds in a row, the wait doubles from 1 minute, up to 5 minutes when offline and 15 for other trouble.
+  - Focusing the window asks for a round at once, at most twice a minute. That covers a laptop being opened, since the timer doesn't run during sleep.
+  - A meeting's Stop and **Sync now** also run one at once.
+- **Push size:** pushes are split at 8 MB of ciphertext per request, below the server's 64 MB limit.
+  - A row the server would refuse (over 2 MB sealed, roughly a transcript of 1.5 MB or more) is left out and reported, instead of blocking the rows behind it.
+- **A removed device** (401) is told to turn sync off and join again with a new code.
+- **Locks:** a sync page is one short transaction. The app's 5-second busy timeout covers edits made while it runs.
+- **Keychain across updates:** macOS lets an app that's signed with the same Developer ID keep reading the items it made, so the sign-in survives in-app updates, as the AI keys already do. If an item ever goes missing, Settings → Sync says so and joining again fixes it.
+- **Not done, on purpose:** removing old blobs from the server. Only devices can tell which files are still needed (rows are encrypted), and a mistake would delete minutes. One person's PDFs come to a few megabytes a year. Revisit if that changes.
+- **Tests added:**
+  - an offline round
+  - the service backing off and recovering
+  - long transcripts split across requests, with an oversized one left out
+  - the back-off timings
+
+## 21. Decisions to record when this is approved
 
 - Local-first sync, not a hosted database.
 - Tailscale-only server, not knockd. fwknop if a public path is ever needed.

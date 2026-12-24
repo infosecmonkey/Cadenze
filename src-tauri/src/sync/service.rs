@@ -21,6 +21,19 @@ use crate::settings;
 /// How often a round runs while the app is open.
 pub const INTERVAL: Duration = Duration::from_secs(60);
 
+/// The wait before the next round: [`INTERVAL`], doubling after each failed
+/// round in a row, up to 5 minutes when offline (it'll be back soon, and a
+/// nudge or focusing the window tries at once) or 15 for other trouble.
+pub fn next_delay(failures: u64, offline: bool) -> Duration {
+    let cap = if offline { 300 } else { 900 };
+    let secs = INTERVAL.as_secs() << failures.saturating_sub(1).min(8);
+    Duration::from_secs(if failures == 0 {
+        INTERVAL.as_secs()
+    } else {
+        secs.min(cap)
+    })
+}
+
 const TOKEN_ACCOUNT: &str = "sync:token";
 const KEY_ACCOUNT: &str = "sync:key";
 
@@ -73,6 +86,8 @@ pub struct Status {
     pub changes: u64,
     /// The last round's outcome since the app started.
     pub last_report: Option<Report>,
+    /// The last round couldn't reach the server; changes wait here.
+    pub offline: bool,
     /// Live customers on this device (joining merges them with the server's).
     pub local_customers: i64,
 }
@@ -82,6 +97,9 @@ pub struct Service {
     round: Mutex<()>,
     wake: Notify,
     running: AtomicBool,
+    offline: AtomicBool,
+    /// Rounds that failed in a row, for backing off.
+    failures: AtomicU64,
     changes: AtomicU64,
     last_report: StdMutex<Option<Report>>,
     creds: StdMutex<Option<(String, SyncKey)>>,
@@ -94,6 +112,8 @@ impl Service {
             round: Mutex::new(()),
             wake: Notify::new(),
             running: AtomicBool::new(false),
+            offline: AtomicBool::new(false),
+            failures: AtomicU64::new(0),
             changes: AtomicU64::new(0),
             last_report: StdMutex::new(None),
             creds: StdMutex::new(None),
@@ -114,6 +134,7 @@ impl Service {
             running: self.running.load(Ordering::Relaxed),
             changes: self.changes.load(Ordering::Relaxed),
             last_report: self.last_report.lock().expect("report").clone(),
+            offline: self.offline.load(Ordering::Relaxed),
             local_customers,
         })
     }
@@ -214,7 +235,18 @@ impl Service {
         }
         .await;
         self.running.store(false, Ordering::Relaxed);
-        if let Err(e) = &outcome {
+        self.offline.store(
+            matches!(outcome, Err(AppError::Offline(_))),
+            Ordering::Relaxed,
+        );
+        if outcome.is_ok() {
+            self.failures.store(0, Ordering::Relaxed);
+        } else {
+            self.failures.fetch_add(1, Ordering::Relaxed);
+        }
+        if let Err(e) = &outcome
+            && !matches!(e, AppError::Offline(_))
+        {
             // engine::run records its own errors; this covers the ones before it.
             sqlx::query("UPDATE sync_state SET last_error = ? WHERE id = 1")
                 .bind(e.to_string())
@@ -222,6 +254,9 @@ impl Service {
                 .await?;
         }
         let report = outcome?;
+        for r in &report.too_large {
+            eprintln!("sync: too large to sync, left out: {r}");
+        }
         if report.applied > 0 || !report.rekeyed.is_empty() || report.files.downloaded > 0 {
             self.changes.fetch_add(1, Ordering::Relaxed);
         }
@@ -239,11 +274,17 @@ impl Service {
     pub async fn run_forever(&self, pool: SqlitePool, profile: std::path::PathBuf) {
         tokio::time::sleep(Duration::from_secs(3)).await;
         loop {
-            if let Err(e) = self.sync_now(&pool, Some(&profile)).await {
+            if let Err(e) = self.sync_now(&pool, Some(&profile)).await
+                && !matches!(e, AppError::Offline(_))
+            {
                 eprintln!("sync: {e}");
             }
+            let wait = next_delay(
+                self.failures.load(Ordering::Relaxed),
+                self.offline.load(Ordering::Relaxed),
+            );
             tokio::select! {
-                () = tokio::time::sleep(INTERVAL) => {}
+                () = tokio::time::sleep(wait) => {}
                 () = self.wake.notified() => {}
             }
         }
@@ -282,4 +323,20 @@ pub async fn discard_held(pool: &SqlitePool, table: &str, row_id: &str) -> AppRe
         .execute(pool)
         .await?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rounds_back_off_while_failing_and_come_back_after() {
+        let d = |n, off| next_delay(n, off).as_secs();
+        assert_eq!(d(0, false), 60);
+        assert_eq!(
+            [d(1, true), d(2, true), d(3, true), d(4, true), d(50, true)],
+            [60, 120, 240, 300, 300]
+        );
+        assert_eq!([d(3, false), d(5, false), d(50, false)], [240, 900, 900]);
+    }
 }

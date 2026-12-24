@@ -203,6 +203,7 @@ pub fn run() {
             commands::sync_set_up,
             commands::sync_join,
             commands::sync_now,
+            commands::sync_nudge,
             commands::sync_phrase,
             commands::sync_turn_off,
             commands::sync_held,

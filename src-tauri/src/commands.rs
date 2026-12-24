@@ -1002,6 +1002,13 @@ pub async fn sync_now(state: S<'_>) -> AppResult<Option<sync::engine::Report>> {
         .await
 }
 
+/// Asks for a round soon (the window came back into focus, say).
+#[tauri::command]
+pub async fn sync_nudge(state: S<'_>) -> AppResult<()> {
+    state.sync.nudge();
+    Ok(())
+}
+
 #[tauri::command]
 pub async fn sync_phrase(state: S<'_>) -> AppResult<String> {
     state.sync.phrase()

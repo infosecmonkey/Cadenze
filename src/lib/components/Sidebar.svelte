@@ -147,12 +147,13 @@
       <button
         class="flex w-full items-center gap-2 rounded-lg px-2.5 py-1 text-[12px] {trouble ? 'text-amber-700 dark:text-amber-400' : 'text-subtle hover:text-fg'}"
         onclick={() => nav.go({ kind: 'settings' })}
-        title={st.last_error ?? 'Sync with your other Macs. Open Settings → Sync'}
+        title={st.offline ? "Can't reach your sync server. Changes are kept here and go out when it's back." : (st.last_error ?? 'Sync with your other Macs. Open Settings → Sync')}
         data-testid="sync-indicator"
       >
         <Icon name="sync" size={13} class={st.running ? 'animate-spin [animation-duration:2s]' : ''} />
         <span class="truncate">
           {#if st.running}Syncing…
+          {:else if st.offline}Offline · changes wait
           {:else if st.last_error}Sync problem
           {:else if st.last_report?.needs_update}Update Cadenze to sync
           {:else if st.held > 0}{st.held} waiting to sync

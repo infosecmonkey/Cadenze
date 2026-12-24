@@ -18,6 +18,10 @@ use crate::util;
 
 /// Changes per pull page (one transaction each) and per push.
 pub const PAGE: usize = 500;
+/// Ciphertext per push request (the server takes up to 64 MB).
+pub const PUSH_BYTES: usize = 8 * 1024 * 1024;
+/// Largest sealed row the server accepts (its `MAX_CIPHERTEXT`, in base64).
+pub const MAX_ROW: usize = 2 * 1024 * 1024;
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
 pub struct Rekey {
@@ -43,6 +47,8 @@ pub struct Report {
     pub needs_update: bool,
     /// Minutes PDFs sent and fetched.
     pub files: super::files::FileReport,
+    /// Rows too large to sync (a transcript of megabytes), left out.
+    pub too_large: Vec<String>,
 }
 
 fn s(v: &Value) -> &str {
@@ -117,6 +123,8 @@ pub(crate) async fn run_with_page(
                 .execute(pool)
                 .await?;
         }
+        // Offline isn't a fault: the service shows it and tries again.
+        Err(AppError::Offline(_)) => {}
         Err(e) => {
             sqlx::query("UPDATE sync_state SET last_error = ? WHERE id = 1")
                 .bind(e.to_string())
@@ -193,31 +201,59 @@ async fn push(
         if batch.is_empty() {
             return Ok(());
         }
-        let changes: Vec<ChangeIn> = batch
-            .iter()
-            .map(|p| {
-                let plain = serde_json::to_vec(&p.row).expect("rows serialize");
-                let (nonce, ciphertext) = key.seal(&row_aad(&p.table, &p.row_id, schema), &plain);
-                ChangeIn {
-                    client_change_id: util::new_id(),
-                    table: p.table.clone(),
-                    row_id: p.row_id.clone(),
-                    nonce,
-                    ciphertext,
-                }
-            })
-            .collect();
-        api.push(schema, &changes).await?;
-        let sent: Vec<(String, String, i64)> = batch
-            .iter()
-            .map(|p| (p.table.clone(), p.row_id.clone(), p.version))
-            .collect();
-        super::acknowledge(pool, &sent).await?;
-        report.pushed += batch.len();
+        // Sealed in order; sent in requests of at most PUSH_BYTES.
+        let mut chunk: Vec<ChangeIn> = Vec::new();
+        let mut chunk_keys: Vec<(String, String, i64)> = Vec::new();
+        let mut bytes = 0;
+        for p in &batch {
+            let plain = serde_json::to_vec(&p.row).expect("rows serialize");
+            let (nonce, ciphertext) = key.seal(&row_aad(&p.table, &p.row_id, schema), &plain);
+            let k = (p.table.clone(), p.row_id.clone(), p.version);
+            if ciphertext.len() > MAX_ROW {
+                // The server would refuse it every time and hold up the rest.
+                super::acknowledge(pool, std::slice::from_ref(&k)).await?;
+                report.too_large.push(format!("{} {}", p.table, p.row_id));
+                continue;
+            }
+            if bytes + ciphertext.len() > PUSH_BYTES && !chunk.is_empty() {
+                send(pool, api, schema, &mut chunk, &mut chunk_keys, report).await?;
+                bytes = 0;
+            }
+            bytes += ciphertext.len();
+            chunk.push(ChangeIn {
+                client_change_id: util::new_id(),
+                table: p.table.clone(),
+                row_id: p.row_id.clone(),
+                nonce,
+                ciphertext,
+            });
+            chunk_keys.push(k);
+        }
+        send(pool, api, schema, &mut chunk, &mut chunk_keys, report).await?;
         if batch.len() < page {
             return Ok(());
         }
     }
+}
+
+/// Pushes one request's worth and acknowledges it.
+async fn send(
+    pool: &SqlitePool,
+    api: &Api,
+    schema: i64,
+    chunk: &mut Vec<ChangeIn>,
+    keys: &mut Vec<(String, String, i64)>,
+    report: &mut Report,
+) -> AppResult<()> {
+    if chunk.is_empty() {
+        return Ok(());
+    }
+    api.push(schema, chunk).await?;
+    super::acknowledge(pool, keys).await?;
+    report.pushed += chunk.len();
+    chunk.clear();
+    keys.clear();
+    Ok(())
 }
 
 /// What a page changed, so rows that turn out to miss a parent can be undone.

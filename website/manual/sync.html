@@ -64,13 +64,15 @@ sudo bash install.sh --firewall
 <h2 id="how-it-behaves"><a class="anchor" href="#how-it-behaves">How it behaves</a></h2>
 <ul>
 <li><strong>Sync runs every minute</strong> while Cadenze is open, and right after a meeting stops. <strong>Sync now</strong> in Settings runs it at once.</li>
-<li><strong>The sidebar shows how it&#39;s going:</strong> <em>Synced 2 min ago</em>, <em>Syncing…</em>, or <em>Sync problem</em> (click it to see why). When you&#39;re offline, changes wait and go out once you&#39;re back.</li>
+<li><strong>The sidebar shows how it&#39;s going:</strong> <em>Synced 2 min ago</em>, <em>Syncing…</em>, <em>Offline · changes wait</em>, or <em>Sync problem</em> (click it to see why).</li>
+<li><strong>Offline</strong> (on a plane, Tailscale off): keep working. Changes wait on this Mac and go out once the server is reachable again. Coming back to the Cadenze window syncs right away.</li>
 <li><strong>Edits on two Macs:</strong> the newer edit of a record wins. Deleting something deletes it everywhere.</li>
 <li><strong>Task numbers:</strong> if two Macs both create <code>ACME-0042</code> while offline, the one made first keeps the number, and the other becomes the next free one. You&#39;re told when one of yours is renumbered.</li>
 <li><strong>A meeting running on another Mac</strong> shows <strong>Running on another Mac</strong> in its header. You can follow along and add notes, and they sync. Recording stays on the Mac running the meeting. Closing Cadenze here doesn&#39;t stop it there.</li>
 <li><strong>Waiting to sync:</strong> now and then a record can&#39;t be added yet: usually something it belongs to hasn&#39;t arrived, or both Macs created a contact with the same email, or a customer with the same short code. Settings → Sync lists these. Most clear on the next sync. <strong>Discard</strong> leaves that record on the other Mac only.</li>
 <li><strong>Minutes PDFs</strong> follow a moment after their meeting. Until a PDF arrives, its version says <em>The PDF is on its way from your other Mac</em>.</li>
 <li><strong>Recordings</strong> stay on the Mac that made them. Elsewhere the meeting shows <em>Recorded on another Mac</em>, and its transcript and summary are there as usual.</li>
+<li><strong>Very long transcripts:</strong> a meeting whose transcript is over about 1.5 MB of text (dozens of hours) is too large to sync and stays on its Mac. <strong>Sync now</strong> tells you if that happens.</li>
 <li><strong>A newer Cadenze on another Mac:</strong> its changes wait until you update this one. Nothing is lost.</li>
 </ul>
 <h2 id="restoring-a-backup-on-a-synced-mac"><a class="anchor" href="#restoring-a-backup-on-a-synced-mac">Restoring a backup on a synced Mac</a></h2>

@@ -14,8 +14,18 @@ class SyncWatch {
   private timer: ReturnType<typeof setTimeout> | undefined;
   private seen: number | null = null;
 
+  private lastNudge = 0;
+
   start() {
-    if (this.timer === undefined) void this.tick();
+    if (this.timer !== undefined) return;
+    void this.tick();
+    // Back at the window (a laptop opened, say): sync now instead of waiting
+    // for the next round, at most twice a minute.
+    window.addEventListener('focus', () => {
+      if (!this.status?.enabled || Date.now() - this.lastNudge < 30_000) return;
+      this.lastNudge = Date.now();
+      void api.syncNudge().then(() => setTimeout(() => void this.refresh(), 3_000));
+    });
   }
 
   async refresh() {

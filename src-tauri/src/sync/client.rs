@@ -85,7 +85,7 @@ fn http() -> AppResult<reqwest::Client> {
 }
 
 fn unreachable(base: &str, e: reqwest::Error) -> AppError {
-    AppError::Validation(format!(
+    AppError::Offline(format!(
         "Can't reach the sync server at {base}. Check that Tailscale is connected. ({e})"
     ))
 }
@@ -102,7 +102,14 @@ async fn check(base: &str, res: reqwest::Response) -> AppResult<reqwest::Respons
         .and_then(|v| v["error"].as_str().map(str::to_string))
         .unwrap_or_else(|| status.to_string());
     Err(match status.as_u16() {
-        401 | 403 => AppError::Validation(format!("The sync server refused this device: {msg}")),
+        401 => AppError::Validation(format!(
+            "The sync server refused this device: {msg}. If it was removed from sync, turn sync off here and join again with a new code."
+        )),
+        403 => AppError::Validation(format!("The sync server refused this device: {msg}")),
+        // `tailscale serve` answers 502 while the service is down.
+        502..=504 => AppError::Offline(format!(
+            "The sync server at {base} isn't answering right now"
+        )),
         409 => AppError::Conflict(msg),
         _ => AppError::Validation(format!("The sync server at {base} said: {msg}")),
     })

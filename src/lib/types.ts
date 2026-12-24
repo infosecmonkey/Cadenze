@@ -747,6 +747,8 @@ export interface SyncReport {
   pushed: number;
   needs_update: boolean;
   files: { uploaded: number; downloaded: number; waiting: number };
+  /** Rows too large to sync (a transcript of megabytes), left out. */
+  too_large: string[];
 }
 
 export interface SyncStatus {
@@ -763,6 +765,8 @@ export interface SyncStatus {
   /** Goes up whenever other devices' changes were written here. */
   changes: number;
   last_report: SyncReport | null;
+  /** The last round couldn't reach the server; changes wait on this Mac. */
+  offline: boolean;
   local_customers: number;
 }
 

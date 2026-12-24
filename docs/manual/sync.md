@@ -43,13 +43,15 @@ If that Mac already has data of its own, it's merged with what's on the server: 
 ## How it behaves
 
 - **Sync runs every minute** while Cadenze is open, and right after a meeting stops. **Sync now** in Settings runs it at once.
-- **The sidebar shows how it's going:** *Synced 2 min ago*, *Syncing…*, or *Sync problem* (click it to see why). When you're offline, changes wait and go out once you're back.
+- **The sidebar shows how it's going:** *Synced 2 min ago*, *Syncing…*, *Offline · changes wait*, or *Sync problem* (click it to see why).
+- **Offline** (on a plane, Tailscale off): keep working. Changes wait on this Mac and go out once the server is reachable again. Coming back to the Cadenze window syncs right away.
 - **Edits on two Macs:** the newer edit of a record wins. Deleting something deletes it everywhere.
 - **Task numbers:** if two Macs both create `ACME-0042` while offline, the one made first keeps the number, and the other becomes the next free one. You're told when one of yours is renumbered.
 - **A meeting running on another Mac** shows **Running on another Mac** in its header. You can follow along and add notes, and they sync. Recording stays on the Mac running the meeting. Closing Cadenze here doesn't stop it there.
 - **Waiting to sync:** now and then a record can't be added yet: usually something it belongs to hasn't arrived, or both Macs created a contact with the same email, or a customer with the same short code. Settings → Sync lists these. Most clear on the next sync. **Discard** leaves that record on the other Mac only.
 - **Minutes PDFs** follow a moment after their meeting. Until a PDF arrives, its version says *The PDF is on its way from your other Mac*.
 - **Recordings** stay on the Mac that made them. Elsewhere the meeting shows *Recorded on another Mac*, and its transcript and summary are there as usual.
+- **Very long transcripts:** a meeting whose transcript is over about 1.5 MB of text (dozens of hours) is too large to sync and stays on its Mac. **Sync now** tells you if that happens.
 - **A newer Cadenze on another Mac:** its changes wait until you update this one. Nothing is lost.
 
 ## Restoring a backup on a synced Mac
