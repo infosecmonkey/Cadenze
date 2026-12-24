@@ -1,6 +1,6 @@
 # Design: sync between your own machines
 
-Status: **approved 2026-12-24; phase 1 built** (groundwork inside the app, off by default). Written 2026-12-24.
+Status: **approved 2026-12-24; phases 1 and 2 built** (groundwork inside the app, off by default; the server in `sync-server/`). Written 2026-12-24.
 
 ## 1. Goal
 
@@ -189,8 +189,8 @@ A stolen laptop is covered by: revoking its token, removing it from the tailnet,
   - `GET /v1/changes`, `POST /v1/changes`
   - `PUT/GET /v1/blobs/:sha`
   - `GET /v1/health`
-- **Compaction:** a nightly job drops changes that a newer change to the same row has superseded, once every non-revoked device's cursor is past them. Blobs that no row refers to any more are deleted after 30 days.
-- **Deploy:** a systemd unit (or Docker, if preferred) running as an unprivileged user, with the data in `/var/lib/cadenze-sync`. Then `tailscale serve --bg https / http://127.0.0.1:8787`.
+- **Compaction:** a nightly job drops changes that a newer change to the same row has superseded, once every non-revoked device's cursor is past them. The server keeps every file: it can't read the rows, so it can't tell which files are still referred to. Minutes PDFs are small, so this is fine for one person.
+- **Deploy:** a hardened systemd unit running as its own `cadenze-sync` user, with the data in `/var/lib/cadenze-sync`. Then `tailscale serve --bg 8787`. Step by step: `sync-server/README.md`.
 - **Server backups:** optional. Every Mac holds the full data, and the server copy is encrypted. A nightly copy of `sync.db` and `blobs/` to anywhere is harmless.
 - **Size:** a few hundred megabytes without recordings. Opus recordings run about 10 MB per meeting hour.
 
@@ -245,7 +245,21 @@ Each phase ships behind the Sync setting, which stays off by default, so release
   - Restoring a backup replaces `sync_state` and `sync_outbox` along with the data. Phase 4 should treat a restore on a synced device like joining with existing data.
   - A future migration that rewrites rows will stamp them, and queue them if sync is on, unless it sets `applying` around the rewrite.
 
-## 16. Decisions to record when this is approved
+## 16. Phase 2 as built
+
+- **`sync-server/`**: a separate crate (axum, SQLite) building one binary, `cadenze-sync`, with the commands `serve`, `add-device`, `devices`, `revoke` and `compact`.
+- **Endpoints** as in section 11. Details:
+  - A pull leaves out the asking device's own changes. It returns `next_since` (the last change number looked at), which the device stores as its cursor.
+  - Asking for changes after N records that the device has applied up to N. Compaction uses that.
+  - A retried push gets its original change numbers back. A change ID that belongs to another device is refused with 409, so nothing about it is revealed.
+  - Push batches are limited to 500 changes of 2 MB each, and files to 64 MB.
+- **Enrolment codes:** 12 characters from an alphabet without look-alike characters (shown as `XXXX-XXXX-XXXX`, case and dashes ignored). They're stored hashed, work once, and expire after 24 hours.
+- **Tokens:** `cz_` plus 64 hex characters. They're stored as SHA-256 hashes.
+- **The Tailscale login** seen at enrolment is recorded. Later requests that carry a different login are refused with 403.
+- **`serve` refuses an address reachable from the internet** unless given `--public`. Allowed without it: 127.0.0.1, ::1, and Tailscale's 100.64.0.0/10 and fd7a:115c:a1e0::/48.
+- **Tested:** 12 server tests, plus a run of the real binary over HTTP. CI runs the server's fmt, clippy and tests on Linux. The systemd unit hasn't run on a real server yet.
+
+## 17. Decisions to record when this is approved
 
 - Local-first sync, not a hosted database.
 - Tailscale-only server, not knockd. fwknop if a public path is ever needed.

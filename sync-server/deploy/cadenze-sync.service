@@ -1,0 +1,43 @@
+# systemd unit for cadenze-sync. Install: see sync-server/README.md.
+[Unit]
+Description=Cadenze sync server
+After=network-online.target tailscaled.service
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/local/bin/cadenze-sync serve --listen 127.0.0.1:8787
+Environment=CADENZE_SYNC_DATA=/var/lib/cadenze-sync
+# Runs as its own system user, which owns only /var/lib/cadenze-sync.
+# Create it once: sudo useradd --system --home /var/lib/cadenze-sync --shell /usr/sbin/nologin cadenze-sync
+User=cadenze-sync
+Group=cadenze-sync
+StateDirectory=cadenze-sync
+StateDirectoryMode=0700
+Restart=on-failure
+RestartSec=5
+
+# Hardening: no access to the rest of the system.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

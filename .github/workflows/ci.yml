@@ -50,3 +50,24 @@ jobs:
       - name: Rust tests
         working-directory: src-tauri
         run: cargo test
+
+  # The sync server (sync-server/) runs on Linux; check it there.
+  sync-server:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: sync-server
+      - name: Format
+        working-directory: sync-server
+        run: cargo fmt --check
+      - name: Clippy
+        working-directory: sync-server
+        run: cargo clippy --all-targets -- -D warnings
+      - name: Tests
+        working-directory: sync-server
+        run: cargo test

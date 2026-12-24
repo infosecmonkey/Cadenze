@@ -177,6 +177,10 @@ Press `?` in the app for the full list (it's generated from `src/lib/shortcuts.t
 | Sidebar | `↑` `↓` move, `→` expand / enter, `←` collapse / parent, `Home` `End`, `Enter` open |
 | Dialogs | `Tab` / `Shift+Tab` move, `Enter` submit, `Cmd/Ctrl+Enter` submit from text areas, `Esc` cancel |
 
+## Sync server
+
+`sync-server/` is `cadenze-sync`, the optional server for syncing between your own devices: an encrypted change log reached only over Tailscale. See its [README](sync-server/README.md) and the design in `docs/design/sync.md`. The app doesn't use it yet.
+
 ## Website
 
 `website/` is the project site, [www.cadenze-meet.com](https://www.cadenze-meet.com): a static landing page plus the user manual, with logos from the brand kit. Its download buttons point to the latest GitHub release, so it doesn't change when a version ships. The manual is written in `docs/manual/*.md`; `npm run site` rebuilds `website/manual/` from it (the sidebar order is in `scripts/build-manual.mjs`). The site has no scripts beyond a small menu and OS-detection file, no trackers and no external assets, so any static host works (GitHub Pages, Netlify, an S3 bucket, or a plain web server).

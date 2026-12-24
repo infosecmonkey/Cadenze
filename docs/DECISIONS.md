@@ -547,3 +547,11 @@ Two questions from Phase 1 got no answer, so I used the safer default for each. 
 - **Recordings don't sync**, only transcripts. Each recording stays on the device that made it.
 - **Rule for new tables:** add them to `rows::TABLES` and give them the sync triggers in their migration; tests fail otherwise.
 
+## Sync server (2026-12-24)
+
+- **What:** phase 2 of `docs/design/sync.md`: `sync-server/`, a separate crate and binary (`cadenze-sync`) with axum and SQLite. It shares no code with the app, so the app's dependencies are unchanged.
+- **Private by default:** it listens on 127.0.0.1 and is published to the tailnet with `tailscale serve`. It won't start on a public address without `--public`.
+- **Two layers of sign-in:** the tailnet, plus a per-device token from a one-time enrolment code. Only hashes are stored. The token is pinned to the Tailscale login that enrolled it, when `tailscale serve` passes one.
+- **It runs as a fixed `cadenze-sync` system user rather than systemd's DynamicUser,** so management commands run as that user (`sudo -u cadenze-sync ...`) and never leave root-owned database files behind.
+- **No file garbage collection:** the server can't see which files rows refer to, so it keeps them all.
+

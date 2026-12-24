@@ -1,6 +1,7 @@
 node_modules/
 dist/
 src-tauri/target/
+sync-server/target/
 src-tauri/gen/
 .DS_Store
 *.db
