@@ -27,7 +27,7 @@
   </div>
 </header>
 <div class="wrap m-layout">
-  <nav class="m-side" id="contents" aria-label="Manual"><div class="m-group">Start here</div><ul><li><a href="index.html">Overview</a></li><li><a href="installing.html">Installing and updating</a></li><li><a href="getting-started.html">Getting started</a></li></ul><div class="m-group">Meetings</div><ul><li><a href="customers-and-contacts.html">Customers and contacts</a></li><li><a href="series-and-one-offs.html">Series and one-off meetings</a></li><li><a href="running-a-meeting.html">Running a meeting</a></li><li><a href="tasks-notes-decisions.html">Tasks, notes and decisions</a></li></ul><div class="m-group">After the meeting</div><ul><li><a href="recording-and-transcripts.html">Recording and transcripts</a></li><li><a href="ai-summaries.html">AI summaries</a></li><li><a href="minutes-and-sending.html">Minutes and sending</a></li></ul><div class="m-group">Your data</div><ul><li><a href="backups-and-sharing.html">Backups, handoff and CSV</a></li><li><a href="settings.html">Settings</a></li><li><a href="privacy.html" aria-current="page">Privacy and data</a></li></ul><div class="m-group">Help</div><ul><li><a href="keyboard.html">Keyboard shortcuts</a></li><li><a href="troubleshooting.html">Troubleshooting and FAQ</a></li></ul></nav>
+  <nav class="m-side" id="contents" aria-label="Manual"><div class="m-group">Start here</div><ul><li><a href="index.html">Overview</a></li><li><a href="installing.html">Installing and updating</a></li><li><a href="getting-started.html">Getting started</a></li></ul><div class="m-group">Meetings</div><ul><li><a href="customers-and-contacts.html">Customers and contacts</a></li><li><a href="series-and-one-offs.html">Series and one-off meetings</a></li><li><a href="running-a-meeting.html">Running a meeting</a></li><li><a href="tasks-notes-decisions.html">Tasks, notes and decisions</a></li></ul><div class="m-group">After the meeting</div><ul><li><a href="recording-and-transcripts.html">Recording and transcripts</a></li><li><a href="ai-summaries.html">AI summaries</a></li><li><a href="minutes-and-sending.html">Minutes and sending</a></li></ul><div class="m-group">Your data</div><ul><li><a href="backups-and-sharing.html">Backups, handoff and CSV</a></li><li><a href="sync.html">Sync between your Macs</a></li><li><a href="settings.html">Settings</a></li><li><a href="privacy.html" aria-current="page">Privacy and data</a></li></ul><div class="m-group">Help</div><ul><li><a href="keyboard.html">Keyboard shortcuts</a></li><li><a href="troubleshooting.html">Troubleshooting and FAQ</a></li></ul></nav>
   <main class="m-doc">
 <a class="m-jump" href="#contents">Contents</a>
 <h1>Privacy and data</h1>
@@ -35,7 +35,7 @@
 <p>Where Cadenze keeps your data and when it uses the network.</p>
 </blockquote>
 <h2 id="your-data-stays-on-your-computer"><a class="anchor" href="#your-data-stays-on-your-computer">Your data stays on your computer</a></h2>
-<p>Cadenze keeps everything in a local SQLite database: customers, contacts, meetings, tasks, notes, decisions, transcripts and minutes. Recordings and PDFs are files next to it. There&#39;s no Cadenze account, no server and no telemetry.</p>
+<p>Cadenze keeps everything in a local SQLite database: customers, contacts, meetings, tasks, notes, decisions, transcripts and minutes. Recordings and PDFs are files next to it. There&#39;s no Cadenze account and no telemetry, and no server unless you run your own for <a href="sync.html">sync</a>.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -62,6 +62,7 @@
 <ul>
 <li><strong>AI summaries with a cloud provider:</strong> the meeting text goes to the provider you chose, only when you press <strong>Summarize with</strong>. <strong>See what will be sent</strong> shows it first. Ollama keeps it on your own hardware.</li>
 <li><strong>SMTP:</strong> sending minutes through your mail server.</li>
+<li><strong>Sync, if you set it up:</strong> your data goes to your own sync server, encrypted on this Mac first with a key only your Macs have. Recordings don&#39;t sync. See <a href="sync.html">Sync between your Macs</a>.</li>
 <li><strong>Whisper models:</strong> downloaded once, when you choose one.</li>
 <li><strong>Update check:</strong> at launch, Cadenze reads the latest release information from GitHub. Turn it off in <strong>Settings → Updates</strong>.</li>
 </ul>

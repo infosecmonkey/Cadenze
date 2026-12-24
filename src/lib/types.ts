@@ -131,6 +131,8 @@ export interface NavMeeting {
   title: string;
   scheduled_at: string;
   status: MeetingStatus;
+  /** Running on another device (seen through sync). */
+  elsewhere: boolean;
 }
 export interface NavSeries {
   id: string;
@@ -289,6 +291,7 @@ export const JOIN_MODES: { value: JoinMode; label: string }[] = [
 
 export interface Workspace {
   meeting: Meeting;
+  running_elsewhere: boolean;
   series: MeetingSeries;
   customer: Customer;
   contacts: Contact[];
@@ -730,3 +733,41 @@ export function errorMessage(e: unknown): string {
   if (e && typeof e === 'object' && 'message' in e) return String(e.message);
   return 'Something went wrong';
 }
+
+// ---- Sync (src-tauri/src/sync) ----
+
+export interface SyncReport {
+  applied: number;
+  skipped: number;
+  merged: number;
+  held: number;
+  rekeyed: { old_key: string; new_key: string }[];
+  pushed: number;
+  needs_update: boolean;
+}
+
+export interface SyncStatus {
+  device_id: string | null;
+  enabled: boolean;
+  cursor: number;
+  last_sync_at: string | null;
+  last_error: string | null;
+  pending: number;
+  server_url: string | null;
+  device_name: string | null;
+  held: number;
+  running: boolean;
+  /** Goes up whenever other devices' changes were written here. */
+  changes: number;
+  last_report: SyncReport | null;
+  local_customers: number;
+}
+
+export interface HeldRow {
+  table: string;
+  row_id: string;
+  reason: string;
+  held_at: string;
+  label: string | null;
+}
+

@@ -86,7 +86,7 @@ mod tests {
         sqlx::query_scalar(
             "SELECT name FROM sqlite_master WHERE type = 'table'
              AND name NOT LIKE 'sqlite_%' AND name <> '_sqlx_migrations'
-             AND name NOT IN ('sync_state', 'sync_outbox', 'sync_held') ORDER BY name",
+             AND name NOT IN ('sync_state', 'sync_outbox', 'sync_held', 'meeting_here') ORDER BY name",
         )
         .fetch_all(pool)
         .await

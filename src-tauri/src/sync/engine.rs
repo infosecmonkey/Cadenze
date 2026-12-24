@@ -118,9 +118,12 @@ async fn pull(
     report: &mut Report,
 ) -> AppResult<()> {
     let schema = db::schema_version();
+    let own: bool = sqlx::query_scalar("SELECT include_own FROM sync_state WHERE id = 1")
+        .fetch_one(pool)
+        .await?;
     loop {
         let cursor = super::state(pool).await?.cursor;
-        let got = api.pull(cursor, page).await?;
+        let got = api.pull(cursor, page, own).await?;
         let mut items = Vec::with_capacity(got.changes.len());
         let mut stop_before = None;
         for c in &got.changes {
@@ -146,7 +149,15 @@ async fn pull(
         }
         let next = stop_before.map_or(got.next_since, |seq| seq - 1);
         apply_page(pool, items, next, report).await?;
-        if stop_before.is_some() || !got.more {
+        if stop_before.is_some() {
+            return Ok(());
+        }
+        if !got.more {
+            if own {
+                sqlx::query("UPDATE sync_state SET include_own = 0 WHERE id = 1")
+                    .execute(pool)
+                    .await?;
+            }
             return Ok(());
         }
     }

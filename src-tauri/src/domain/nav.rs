@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 
 use serde::Serialize;
-use sqlx::{FromRow, SqlitePool};
+use sqlx::{AssertSqlSafe, FromRow, SqlitePool};
 
 use crate::domain::meeting::MeetingStatus;
 use crate::domain::series::Cadence;
@@ -36,6 +36,8 @@ pub struct NavMeeting {
     pub title: String,
     pub scheduled_at: String,
     pub status: MeetingStatus,
+    /// Running on another device (seen through sync), not this one.
+    pub elsewhere: bool,
 }
 
 #[derive(FromRow)]
@@ -80,10 +82,11 @@ pub async fn tree(pool: &SqlitePool) -> AppResult<Vec<NavCustomer>> {
     )
     .fetch_all(pool)
     .await?;
-    let meetings: Vec<MeetingRow> = sqlx::query_as(
-        "SELECT id, series_id, title, scheduled_at, status FROM meeting
-         WHERE deleted_at IS NULL ORDER BY scheduled_at DESC",
-    )
+    let meetings: Vec<MeetingRow> = sqlx::query_as(AssertSqlSafe(format!(
+        "SELECT id, series_id, title, scheduled_at, status, ({}) AS elsewhere FROM meeting
+             WHERE deleted_at IS NULL ORDER BY scheduled_at DESC",
+        super::meeting::ELSEWHERE
+    )))
     .fetch_all(pool)
     .await?;
 

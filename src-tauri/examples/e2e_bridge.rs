@@ -37,6 +37,16 @@ fn ok<T: serde::Serialize>(v: T) -> AppResult<Value> {
     Ok(serde_json::to_value(v).expect("serializable"))
 }
 
+static SYNC_SERVER: std::sync::OnceLock<(String, cadenze_sync::AppState)> =
+    std::sync::OnceLock::new();
+
+/// Sync with a memory-only vault, so tests never touch the real keychain.
+fn sync() -> &'static cadenze_lib::sync::service::Service {
+    use cadenze_lib::sync::service::{MemoryVault, Service};
+    static SYNC: std::sync::OnceLock<Service> = std::sync::OnceLock::new();
+    SYNC.get_or_init(|| Service::new(Box::new(MemoryVault::default())))
+}
+
 /// Mirrors `commands.rs`: argument names are the camelCase ones the frontend sends.
 async fn dispatch(pool: &SqlitePool, profile: &Path, cmd: &str, a: &Value) -> AppResult<Value> {
     let p = pool;
@@ -196,6 +206,25 @@ async fn dispatch(pool: &SqlitePool, profile: &Path, cmd: &str, a: &Value) -> Ap
         .await?),
         "list_backups" => ok(backup::list(profile, &settings::load(profile)?)),
         "backup_now" => ok(backup::run(p, profile, &settings::load(profile)?, "manual").await?),
+        "e2e_sync_server" => {
+            let (base, state) = SYNC_SERVER.get().expect("sync server");
+            let code = cadenze_sync::add_device(&state.pool, &s("name")?)
+                .await
+                .map_err(AppError::Validation)?;
+            ok(json!({ "base": base, "code": code }))
+        }
+        "sync_status" => ok(sync().status(p).await?),
+        "sync_set_up" => ok(sync().set_up(p, &s("server")?, &s("code")?).await?),
+        "sync_join" => ok(sync()
+            .join(p, &s("server")?, &s("code")?, &s("phrase")?)
+            .await?),
+        "sync_now" => ok(sync().sync_now(p).await?),
+        "sync_phrase" => ok(sync().phrase()?),
+        "sync_turn_off" => ok(sync().turn_off(p).await?),
+        "sync_held" => ok(cadenze_lib::sync::service::held(p).await?),
+        "sync_discard_held" => {
+            ok(cadenze_lib::sync::service::discard_held(p, &s("table")?, &s("rowId")?).await?)
+        }
         // The real command restarts the app; here it only stages the restore.
         "restore_backup" => ok(backup::stage_restore(profile, Path::new(&s("path")?))?),
         "set_transcript" => ok(meeting::set_transcript(p, &s("id")?, arg(a, "text")?).await?),
@@ -381,6 +410,16 @@ async fn main() {
     let pool = cadenze_lib::db::open(&dir.join("e2e.db"))
         .await
         .expect("open db");
+    // A real sync server, for the Settings → Sync tests.
+    let state = cadenze_sync::open(&dir.join("sync-server"))
+        .await
+        .expect("sync server");
+    let sync_listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind sync");
+    let base = format!("http://{}", sync_listener.local_addr().expect("addr"));
+    tokio::spawn(cadenze_sync::serve_on(sync_listener, state.clone()));
+    SYNC_SERVER.set((base, state)).ok();
     let listener = TcpListener::bind(format!("127.0.0.1:{port}")).expect("bind");
     println!(
         "e2e bridge listening on 127.0.0.1:{port} (db in {})",

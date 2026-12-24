@@ -153,11 +153,11 @@ impl Api {
         Ok(())
     }
 
-    pub async fn pull(&self, since: i64, limit: usize) -> AppResult<Pulled> {
+    pub async fn pull(&self, since: i64, limit: usize, own: bool) -> AppResult<Pulled> {
         let res = self
             .http
             .get(format!(
-                "{}/v1/changes?since={since}&limit={limit}",
+                "{}/v1/changes?since={since}&limit={limit}&own={own}",
                 self.base
             ))
             .bearer_auth(&self.token)

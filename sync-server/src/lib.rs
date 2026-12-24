@@ -453,6 +453,9 @@ struct PullQuery {
     #[serde(default)]
     since: i64,
     limit: Option<usize>,
+    /// Include this device's own changes too (after a restore from backup).
+    #[serde(default)]
+    own: bool,
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, sqlx::FromRow)]
@@ -502,7 +505,7 @@ async fn pull(
     let next_since = rows.last().map_or(since, |r| r.seq);
     let changes = rows
         .into_iter()
-        .filter(|r| r.device_id != device.id)
+        .filter(|r| q.own || r.device_id != device.id)
         .collect();
     Ok(Json(PullResponse {
         changes,

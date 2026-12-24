@@ -289,6 +289,9 @@ async fn changes_flow_in_order_to_other_devices_only() {
     let (_, pulled) = s.get("/v1/changes?since=2", &mini).await;
     assert_eq!(pulled["changes"].as_array().unwrap().len(), 1);
     assert_eq!(pulled["changes"][0]["ciphertext"], "CCCC");
+    // After a restore, a device can ask for its own changes back too.
+    let (_, pulled) = s.get("/v1/changes?since=0&own=true", &laptop).await;
+    assert_eq!(pulled["changes"].as_array().unwrap().len(), 3);
 
     // Paging.
     let (_, page) = s.get("/v1/changes?since=0&limit=1", &laptop).await;

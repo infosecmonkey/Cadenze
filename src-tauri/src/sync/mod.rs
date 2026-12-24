@@ -16,6 +16,7 @@
 pub mod client;
 pub mod crypto;
 pub mod engine;
+pub mod service;
 
 use serde::Serialize;
 use sqlx::{AssertSqlSafe, Sqlite, SqlitePool, Transaction};
@@ -86,7 +87,8 @@ pub async fn enable(pool: &SqlitePool) -> AppResult<SyncState> {
         .await?;
     if !enabled {
         sqlx::query(
-            "UPDATE sync_state SET enabled = 1, device_id = coalesce(device_id, ?) WHERE id = 1",
+            "UPDATE sync_state SET enabled = 1, device_id = coalesce(device_id, ?), cursor = 0,
+               include_own = 0, last_error = NULL WHERE id = 1",
         )
         .bind(util::new_id())
         .execute(&mut *tx)
@@ -149,7 +151,7 @@ pub async fn join(
     let key = crypto::SyncKey::from_phrase(phrase)?;
     let (base, enrolled) = enrol(pool, server, code).await?;
     let api = client::Api::new(&base, &enrolled.token)?;
-    if let Some(c) = api.pull(0, 1).await?.changes.first() {
+    if let Some(c) = api.pull(0, 1, false).await?.changes.first() {
         key.open(&crypto::row_aad(&c.table, &c.row_id, c.schema), &c.nonce, &c.ciphertext)
             .map_err(|_| {
                 AppError::Validation(
@@ -175,8 +177,40 @@ pub async fn disable(pool: &SqlitePool) -> AppResult<SyncState> {
     sqlx::query("DELETE FROM sync_outbox")
         .execute(&mut *tx)
         .await?;
+    sqlx::query("DELETE FROM sync_held")
+        .execute(&mut *tx)
+        .await?;
     tx.commit().await?;
     state(pool).await
+}
+
+/// After restoring a backup on a synced device: its sync position is as old
+/// as the backup, so start over. Everything here is sent again, and the next
+/// pull includes this device's own changes, so it ends up like the others
+/// (newest edit wins, as always). Returns whether sync is on.
+pub async fn after_restore(pool: &SqlitePool) -> AppResult<bool> {
+    let mut tx = pool.begin().await?;
+    let enabled: bool = sqlx::query_scalar("SELECT enabled FROM sync_state WHERE id = 1")
+        .fetch_one(&mut *tx)
+        .await?;
+    if enabled {
+        sqlx::query("UPDATE sync_state SET cursor = 0, include_own = 1, applying = 0 WHERE id = 1")
+            .execute(&mut *tx)
+            .await?;
+        sqlx::query("DELETE FROM sync_held")
+            .execute(&mut *tx)
+            .await?;
+        for table in TABLES {
+            sqlx::query(AssertSqlSafe(format!(
+                "INSERT INTO sync_outbox (tbl, row_id) SELECT '{table}', id FROM {table} WHERE true
+                 ON CONFLICT (tbl, row_id) DO UPDATE SET version = version + 1"
+            )))
+            .execute(&mut *tx)
+            .await?;
+        }
+    }
+    tx.commit().await?;
+    Ok(enabled)
 }
 
 /// A queued change: the row as it is now.

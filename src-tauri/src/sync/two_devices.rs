@@ -416,3 +416,146 @@ async fn a_revoked_device_is_told_so() {
     assert!(err.to_string().contains("removed from sync"), "{err}");
     assert!(state(&mini.pool).await.unwrap().last_error.is_some());
 }
+
+#[tokio::test]
+async fn a_meeting_running_on_another_device_is_left_alone_here() {
+    use crate::domain::{meeting, nav};
+    let srv = server().await;
+    let (pool, _, meeting_id) = seeded().await;
+    let mini = srv.first(pool).await;
+    mini.sync().await;
+    let laptop = srv.join("Laptop", &mini.key.to_phrase()).await;
+    laptop.sync().await;
+
+    meeting::start(&mini.pool, &meeting_id).await.unwrap();
+    mini.sync().await;
+    laptop.sync().await;
+
+    let on_laptop = &nav::tree(&laptop.pool).await.unwrap()[0].series[0].meetings[0];
+    assert_eq!(on_laptop.status, meeting::MeetingStatus::InProgress);
+    assert!(on_laptop.elsewhere);
+    assert!(!nav::tree(&mini.pool).await.unwrap()[0].series[0].meetings[0].elsewhere);
+    // Closing or relaunching the laptop doesn't stop the Mac's meeting.
+    assert_eq!(meeting::auto_stop_running(&laptop.pool).await.unwrap(), 0);
+    assert_eq!(meeting::recover_interrupted(&laptop.pool).await.unwrap(), 0);
+    // And it doesn't block a meeting of the laptop's own.
+    let other = fixtures::meeting(
+        &laptop.pool,
+        &on_laptop_series(&laptop.pool).await,
+        "2026-12-18T15:00:00Z",
+    )
+    .await;
+    meeting::start(&laptop.pool, &other.id).await.unwrap();
+    assert_eq!(meeting::auto_stop_running(&laptop.pool).await.unwrap(), 1);
+
+    // Stopped on the Mac: the laptop sees it finished.
+    meeting::stop(&mini.pool, &meeting_id).await.unwrap();
+    mini.sync().await;
+    laptop.sync().await;
+    assert_eq!(
+        meeting::get(&laptop.pool, &meeting_id)
+            .await
+            .unwrap()
+            .status,
+        meeting::MeetingStatus::Completed
+    );
+}
+
+async fn on_laptop_series(pool: &SqlitePool) -> String {
+    sqlx::query_scalar("SELECT id FROM meeting_series")
+        .fetch_one(pool)
+        .await
+        .unwrap()
+}
+
+#[tokio::test]
+async fn after_a_restore_a_device_catches_up_including_its_own_changes() {
+    let srv = server().await;
+    let (pool, _, _) = seeded().await;
+    let mini = srv.first(pool).await;
+    mini.sync().await;
+    let laptop = srv.join("Laptop", &mini.key.to_phrase()).await;
+    laptop.sync().await;
+    let old_cursor = state(&laptop.pool).await.unwrap().cursor;
+    let t: String = sqlx::query_scalar("SELECT id FROM task WHERE task_key = 'ACME-0001'")
+        .fetch_one(&laptop.pool)
+        .await
+        .unwrap();
+    let old = {
+        let mut c = laptop.pool.acquire().await.unwrap();
+        rows::fetch_one(&mut c, "task", &t).await.unwrap().unwrap()
+    };
+    task::update(
+        &laptop.pool,
+        &t,
+        TaskInput {
+            title: "Edited on the laptop".into(),
+            ..Default::default()
+        },
+    )
+    .await
+    .unwrap();
+    laptop.sync().await;
+
+    // "Restore" an older backup: the old row and the old sync position.
+    {
+        let mut tx = laptop.pool.begin().await.unwrap();
+        begin_applying(&mut tx).await.unwrap();
+        rows::update(&mut tx, "task", &old).await.unwrap();
+        sqlx::query("UPDATE sync_state SET cursor = ?")
+            .bind(old_cursor)
+            .execute(&mut *tx)
+            .await
+            .unwrap();
+        finish_applying(tx).await.unwrap();
+    }
+    assert!(after_restore(&laptop.pool).await.unwrap());
+    laptop.sync().await;
+    mini.sync().await;
+    let title: String = sqlx::query_scalar("SELECT title FROM task WHERE id = ?")
+        .bind(&t)
+        .fetch_one(&laptop.pool)
+        .await
+        .unwrap();
+    assert_eq!(title, "Edited on the laptop");
+    assert_same(&mini, &laptop).await;
+}
+
+#[tokio::test]
+async fn the_service_keeps_the_sign_in_and_runs_rounds() {
+    use super::service::{MemoryVault, Service};
+    let srv = server().await;
+    let (pool, _, _) = seeded().await;
+    let mini = Service::new(Box::new(MemoryVault::default()));
+    let phrase = mini
+        .set_up(&pool, &srv.base, &srv.code("Office Mac").await)
+        .await
+        .unwrap();
+    assert_eq!(mini.phrase().unwrap(), phrase);
+    // Already on: setting up again is refused.
+    assert!(mini.set_up(&pool, &srv.base, "X").await.is_err());
+    let r = mini.sync_now(&pool).await.unwrap().unwrap();
+    assert!(r.pushed > 0);
+
+    let laptop_pool = crate::db::test_pool().await;
+    let laptop = Service::new(Box::new(MemoryVault::default()));
+    laptop
+        .join(&laptop_pool, &srv.base, &srv.code("Laptop").await, &phrase)
+        .await
+        .unwrap();
+    laptop.sync_now(&laptop_pool).await.unwrap();
+    let st = laptop.status(&laptop_pool).await.unwrap();
+    assert!(st.state.enabled && st.state.last_error.is_none());
+    assert_eq!(st.local_customers, 1);
+    assert_eq!(st.changes, 1, "screens are told to reload");
+    assert_eq!(st.state.device_name.as_deref(), Some("Laptop"));
+
+    laptop.turn_off(&laptop_pool).await.unwrap();
+    assert!(laptop.phrase().is_err(), "the sign-in is forgotten");
+    assert!(laptop.sync_now(&laptop_pool).await.unwrap().is_none());
+    assert_eq!(
+        laptop.status(&laptop_pool).await.unwrap().local_customers,
+        1,
+        "data stays"
+    );
+}

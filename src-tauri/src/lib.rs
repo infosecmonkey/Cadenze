@@ -32,6 +32,8 @@ pub struct AppState {
     pub media: media::Media,
     /// Holds the database, settings.json and media/ (reports, drafts).
     pub profile_dir: PathBuf,
+    /// Background sync with this user's other devices (off unless set up).
+    pub sync: std::sync::Arc<sync::service::Service>,
 }
 
 /// Where the profile lives: `$CADENZE_DATA_DIR` if set (handy for testing
@@ -80,12 +82,17 @@ pub fn run() {
                 eprintln!("moved FortiMeeting's data into Cadenze");
             }
             // A restore chosen last session is swapped in before anything opens.
-            if backup::apply_pending_restore(&profile_dir)? {
+            let restored = backup::apply_pending_restore(&profile_dir)?;
+            if restored {
                 eprintln!("restored data from a backup");
             }
             let db_path = profile_dir.join(db::DB_FILE);
             let pool = tauri::async_runtime::block_on(async {
                 let pool = db::open(&db_path).await?;
+                // A restored database's sync position is out of date.
+                if restored && sync::after_restore(&pool).await? {
+                    eprintln!("sync starts over after the restore");
+                }
                 // A meeting still running here means the last session crashed.
                 domain::meeting::recover_interrupted(&pool).await?;
                 // Audio left unencoded by a crash becomes the meeting's recording.
@@ -96,10 +103,16 @@ pub fn run() {
                 Ok::<_, error::AppError>(pool)
             })?;
             spawn_backup_schedule(pool.clone(), profile_dir.clone());
+            let sync = std::sync::Arc::new(sync::service::Service::keychain());
+            {
+                let (sync, pool) = (sync.clone(), pool.clone());
+                tauri::async_runtime::spawn(async move { sync.run_forever(pool).await });
+            }
             app.manage(AppState {
                 pool,
                 profile_dir,
                 media: media::Media::default(),
+                sync,
             });
             Ok(())
         })
@@ -185,6 +198,14 @@ pub fn run() {
             commands::import_bundle,
             commands::list_backups,
             commands::backup_now,
+            commands::sync_status,
+            commands::sync_set_up,
+            commands::sync_join,
+            commands::sync_now,
+            commands::sync_phrase,
+            commands::sync_turn_off,
+            commands::sync_held,
+            commands::sync_discard_held,
             commands::restore_backup,
             commands::start_recording,
             commands::stop_recording,

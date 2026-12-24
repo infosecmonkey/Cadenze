@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sync between your Macs | Cadenze Manual</title>
+  <meta name="description" content="Keep Cadenze the same on each of your Macs through a small sync server that you run yourself. Optional, and off until you set it up.">
+  <link rel="canonical" href="https://www.cadenze-meet.com/manual/sync.html">
+  <meta name="theme-color" content="#08132D">
+  <link rel="icon" href="../assets/brand/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../assets/brand/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="../assets/brand/apple-touch-icon.png">
+  <link rel="stylesheet" href="../assets/style.css">
+  <link rel="stylesheet" href="../assets/manual.css">
+</head>
+<body class="manual">
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="../index.html" aria-label="Cadenze home">
+      <img src="../assets/brand/logo-dark.svg" alt="Cadenze" width="148" height="48">
+    </a>
+    <nav class="m-top">
+      <a href="index.html">Manual</a>
+      <a href="../index.html#download">Download</a>
+      <a class="btn btn-ghost btn-sm" href="https://github.com/infosecmonkey/Cadenze" rel="noopener">GitHub</a>
+    </nav>
+  </div>
+</header>
+<div class="wrap m-layout">
+  <nav class="m-side" id="contents" aria-label="Manual"><div class="m-group">Start here</div><ul><li><a href="index.html">Overview</a></li><li><a href="installing.html">Installing and updating</a></li><li><a href="getting-started.html">Getting started</a></li></ul><div class="m-group">Meetings</div><ul><li><a href="customers-and-contacts.html">Customers and contacts</a></li><li><a href="series-and-one-offs.html">Series and one-off meetings</a></li><li><a href="running-a-meeting.html">Running a meeting</a></li><li><a href="tasks-notes-decisions.html">Tasks, notes and decisions</a></li></ul><div class="m-group">After the meeting</div><ul><li><a href="recording-and-transcripts.html">Recording and transcripts</a></li><li><a href="ai-summaries.html">AI summaries</a></li><li><a href="minutes-and-sending.html">Minutes and sending</a></li></ul><div class="m-group">Your data</div><ul><li><a href="backups-and-sharing.html">Backups, handoff and CSV</a></li><li><a href="sync.html" aria-current="page">Sync between your Macs</a></li><li><a href="settings.html">Settings</a></li><li><a href="privacy.html">Privacy and data</a></li></ul><div class="m-group">Help</div><ul><li><a href="keyboard.html">Keyboard shortcuts</a></li><li><a href="troubleshooting.html">Troubleshooting and FAQ</a></li></ul></nav>
+  <main class="m-doc">
+<a class="m-jump" href="#contents">Contents</a>
+<h1>Sync between your Macs</h1>
+<blockquote>
+<p>Keep Cadenze the same on each of your Macs through a small sync server that you run yourself. Optional, and off until you set it up.</p>
+</blockquote>
+<p>Sync is for one person with several Macs: say, a desk Mac for most meetings and a laptop for travel. Everything is encrypted on your Mac before it leaves. The server only stores data it can&#39;t read, and it&#39;s reachable only from your own private network (Tailscale), not from the internet.</p>
+<p><strong>What syncs:</strong> customers, contacts, series, meetings, roll call, tasks and their updates, notes, decisions, transcripts and AI summaries, and the history of minutes sent.
+<strong>What doesn&#39;t:</strong> recordings (they stay on the Mac that made them) and Settings.</p>
+<h2 id="1-run-the-server"><a class="anchor" href="#1-run-the-server">1. Run the server</a></h2>
+<p>You need a small Linux server (Debian or Ubuntu) that&#39;s on your Tailscale network. On it:</p>
+<pre><code class="language-sh">curl -fsSLO https://raw.githubusercontent.com/infosecmonkey/Cadenze/main/sync-server/deploy/install.sh
+less install.sh
+sudo bash install.sh --firewall
+</code></pre>
+<p>It builds and starts the server and publishes it on your tailnet. At the end it prints the <strong>server address</strong> to enter in Cadenze, e.g. <code>https://sync.your-tailnet.ts.net</code>. Run it again any time to update. More detail: <code>sync-server/README.md</code> in the repository.</p>
+<h2 id="2-set-up-your-first-mac"><a class="anchor" href="#2-set-up-your-first-mac">2. Set up your first Mac</a></h2>
+<p>Use the Mac that has your data.</p>
+<ol>
+<li>On the server, make a one-time code for it (valid for 24 hours):
+<code>sudo -u cadenze-sync cadenze-sync add-device &quot;Office Mac&quot;</code></li>
+<li>In Cadenze, open <strong>Settings → Sync</strong> and choose <strong>Set up on this Mac</strong>.</li>
+<li>Enter the server address and the code, then <strong>Set up sync</strong>.</li>
+<li>Cadenze shows your <strong>pairing phrase</strong>. Copy it into your password manager. It&#39;s the key to your synced data, and nobody, including the server, can recover it.</li>
+</ol>
+<p>Everything on this Mac is then uploaded, in the background.</p>
+<h2 id="3-join-your-other-macs"><a class="anchor" href="#3-join-your-other-macs">3. Join your other Macs</a></h2>
+<p>On each of the others:</p>
+<ol>
+<li>Make a code for it on the server: <code>sudo -u cadenze-sync cadenze-sync add-device &quot;Laptop&quot;</code>.</li>
+<li><strong>Settings → Sync → Join from another Mac</strong>: enter the server address, the code and the pairing phrase.</li>
+</ol>
+<p>If that Mac already has data of its own, it&#39;s merged with what&#39;s on the server: where both have the same record, the newer edit wins. Cadenze backs it up first.</p>
+<h2 id="how-it-behaves"><a class="anchor" href="#how-it-behaves">How it behaves</a></h2>
+<ul>
+<li><strong>Sync runs every minute</strong> while Cadenze is open, and right after a meeting stops. <strong>Sync now</strong> in Settings runs it at once.</li>
+<li><strong>The sidebar shows how it&#39;s going:</strong> <em>Synced 2 min ago</em>, <em>Syncing…</em>, or <em>Sync problem</em> (click it to see why). When you&#39;re offline, changes wait and go out once you&#39;re back.</li>
+<li><strong>Edits on two Macs:</strong> the newer edit of a record wins. Deleting something deletes it everywhere.</li>
+<li><strong>Task numbers:</strong> if two Macs both create <code>ACME-0042</code> while offline, the one made first keeps the number, and the other becomes the next free one. You&#39;re told when one of yours is renumbered.</li>
+<li><strong>A meeting running on another Mac</strong> shows <strong>Running on another Mac</strong> in its header. You can follow along and add notes, and they sync. Recording stays on the Mac running the meeting. Closing Cadenze here doesn&#39;t stop it there.</li>
+<li><strong>Waiting to sync:</strong> now and then a record can&#39;t be added yet: usually something it belongs to hasn&#39;t arrived, or both Macs created a contact with the same email, or a customer with the same short code. Settings → Sync lists these. Most clear on the next sync. <strong>Discard</strong> leaves that record on the other Mac only.</li>
+<li><strong>A newer Cadenze on another Mac:</strong> its changes wait until you update this one. Nothing is lost.</li>
+</ul>
+<h2 id="restoring-a-backup-on-a-synced-mac"><a class="anchor" href="#restoring-a-backup-on-a-synced-mac">Restoring a backup on a synced Mac</a></h2>
+<p>After a restore, the Mac catches up with the server again. Newer edits from your other Macs, and from this one before the restore, come back. To go back to an older state for good, turn sync off on every Mac first.</p>
+<h2 id="turning-sync-off-and-removing-a-mac"><a class="anchor" href="#turning-sync-off-and-removing-a-mac">Turning sync off, and removing a Mac</a></h2>
+<p><strong>Turn off sync…</strong> in Settings stops syncing on that Mac. Its data stays. To turn it back on, you need a new code and the pairing phrase.</p>
+<p>For a lost or retired Mac, cut it off on the server: <code>sudo -u cadenze-sync cadenze-sync revoke &quot;Laptop&quot;</code>. Then remove it from your tailnet.</p>
+
+<nav class="m-pager" aria-label="Previous and next page"><a class="prev" href="backups-and-sharing.html"><span>Previous</span>Backups, handoff and CSV</a><a class="next" href="settings.html"><span>Next</span>Settings</a></nav>
+  </main>
+</div>
+<footer class="footer">
+  <div class="wrap copyright">Cadenze manual for version 0.2.3 &middot; <a href="../index.html">cadenze-meet.com</a> &middot; <a href="https://github.com/infosecmonkey/Cadenze/blob/main/LICENSE" rel="noopener">MIT license</a></div>
+</footer>
+</body>
+</html>

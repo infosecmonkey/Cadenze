@@ -89,6 +89,11 @@
       <div class="mt-1 flex flex-wrap items-center gap-2.5 text-sm text-muted">
         <span class="inline-flex items-center gap-1.5"><Icon name="clock" size={14} />{formatDateTime(m.scheduled_at)}</span>
         <Badge status={m.status} />
+        {#if w.elsewhere}
+          <span class="inline-flex items-center gap-1 rounded-full bg-sky-500/12 px-2 py-0.5 text-xs font-medium text-sky-700 dark:text-sky-300" title="Started on another of your Macs. Changes you make here sync to it.">
+            <Icon name="sync" size={12} /> Running on another Mac
+          </span>
+        {/if}
         {#if m.started_at}
           <button class="rounded px-1 hover:text-fg" onclick={() => (w.rollCallOpen = !w.rollCallOpen)} title="Roll call (R)">
             <Icon name="contacts" size={14} class="inline" /> {present} of {w.ws!.roll_call.length} present
@@ -130,15 +135,15 @@
         <button
           class="btn py-2"
           aria-pressed="false"
-          disabled={!w.running}
-          title={w.running ? 'Record this meeting (audio stays on this Mac)' : 'Start the meeting to record'}
+          disabled={!w.running || w.elsewhere}
+          title={w.elsewhere ? 'Recording happens on the Mac running the meeting' : w.running ? 'Record this meeting (audio stays on this Mac)' : 'Start the meeting to record'}
           onclick={() => w.toggleRecording()}
         >
           <span class="size-2.5 rounded-full border-2 border-danger" aria-hidden="true"></span> Record
         </button>
       {/if}
       {#if w.running}
-        <button class="btn btn-danger px-5 py-2 text-[15px]" onclick={() => w.stop()}>
+        <button class="btn btn-danger px-5 py-2 text-[15px]" onclick={() => w.stop()} title={w.elsewhere ? 'Stops it on every Mac' : undefined}>
           <span class="size-2.5 rounded-sm bg-current" aria-hidden="true"></span> Stop
         </button>
       {:else}

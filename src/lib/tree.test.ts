@@ -16,8 +16,8 @@ const nav: NavCustomer[] = [
         color: null,
         one_off: false,
         meetings: [
-          { id: 'm2', title: 'QBR', scheduled_at: '2026-10-15T15:00:00.000Z', status: 'Planned' },
-          { id: 'm1', title: 'QBR', scheduled_at: '2026-07-14T15:00:00.000Z', status: 'Completed' },
+          { id: 'm2', title: 'QBR', scheduled_at: '2026-10-15T15:00:00.000Z', status: 'Planned', elsewhere: false },
+          { id: 'm1', title: 'QBR', scheduled_at: '2026-07-14T15:00:00.000Z', status: 'Completed', elsewhere: false },
         ],
       },
     ],
@@ -110,7 +110,7 @@ describe('treeKeyAction', () => {
 
 describe('meetingNodes', () => {
   const today = new Date('2026-10-29T12:00:00');
-  const m = (id: string, date: string): NavMeeting => ({ id, title: 'Sync', scheduled_at: `${date}T15:00:00.000Z`, status: 'Planned' });
+  const m = (id: string, date: string): NavMeeting => ({ id, title: 'Sync', scheduled_at: `${date}T15:00:00.000Z`, status: 'Planned', elsewhere: false });
   // Newest first, as the backend sends them.
   const many = [
     m('next', '2026-11-12'),
@@ -162,8 +162,8 @@ describe('one-off meetings', () => {
       ...nav[0]!,
       series: [
         ...nav[0]!.series,
-        { id: 'o1', name: 'Kickoff', cadence: 'OneOff', color: null, one_off: true, meetings: [{ id: 'k1', title: 'Kickoff', scheduled_at: '2026-09-01T15:00:00.000Z', status: 'Completed' }] },
-        { id: 'o2', name: 'Workshop', cadence: 'OneOff', color: null, one_off: true, meetings: [{ id: 'k2', title: 'Workshop', scheduled_at: '2026-11-01T15:00:00.000Z', status: 'Planned' }] },
+        { id: 'o1', name: 'Kickoff', cadence: 'OneOff', color: null, one_off: true, meetings: [{ id: 'k1', title: 'Kickoff', scheduled_at: '2026-09-01T15:00:00.000Z', status: 'Completed', elsewhere: false }] },
+        { id: 'o2', name: 'Workshop', cadence: 'OneOff', color: null, one_off: true, meetings: [{ id: 'k2', title: 'Workshop', scheduled_at: '2026-11-01T15:00:00.000Z', status: 'Planned', elsewhere: false }] },
       ],
     },
   ];

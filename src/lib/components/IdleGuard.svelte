@@ -26,7 +26,7 @@
   let stopping = false;
 
   const running = $derived(
-    nav.customers.flatMap((c) => c.series.flatMap((s) => s.meetings)).find((m) => m.status === 'InProgress') ?? null,
+    nav.customers.flatMap((c) => c.series.flatMap((s) => s.meetings)).find((m) => m.status === 'InProgress' && !m.elsewhere) ?? null,
   );
 
   const clock = (t: number) => new Date(t).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });

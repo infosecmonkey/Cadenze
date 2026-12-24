@@ -40,6 +40,7 @@ use crate::report::{self, SendRequest};
 use crate::sample;
 use crate::settings::{self, Settings};
 use crate::speakers;
+use crate::sync;
 use crate::transcribe;
 
 type S<'a> = State<'a, AppState>;
@@ -245,6 +246,7 @@ pub async fn stop_meeting(
     // End and encode the recording; transcribe in the background if enabled.
     media::on_meeting_stopped(&state.pool, &state.profile_dir, &state.media, &s, &id).await?;
     let m = meeting::get(&state.pool, &m.id).await?;
+    state.sync.nudge();
     if s.backup.on_stop {
         let (pool, profile) = (state.pool.clone(), state.profile_dir.clone());
         tauri::async_runtime::spawn(async move {
@@ -950,4 +952,58 @@ pub async fn ai_key_status() -> AppResult<HashMap<Provider, bool>> {
         out.insert(p, ai::api_key(p)?.is_some());
     }
     Ok(out)
+}
+
+// ---- Sync (docs/design/sync.md) ----
+
+#[tauri::command]
+pub async fn sync_status(state: S<'_>) -> AppResult<sync::service::Status> {
+    state.sync.status(&state.pool).await
+}
+
+/// Sets up this device as the first; returns the pairing phrase.
+#[tauri::command]
+pub async fn sync_set_up(state: S<'_>, server: String, code: String) -> AppResult<String> {
+    state.sync.set_up(&state.pool, &server, &code).await
+}
+
+/// Joins with the pairing phrase. Data already here is merged, so it's
+/// backed up first.
+#[tauri::command]
+pub async fn sync_join(
+    state: S<'_>,
+    server: String,
+    code: String,
+    phrase: String,
+) -> AppResult<()> {
+    if state.sync.status(&state.pool).await?.local_customers > 0 {
+        let s = settings::load(&state.profile_dir)?;
+        backup::run(&state.pool, &state.profile_dir, &s, "before-sync").await?;
+    }
+    state.sync.join(&state.pool, &server, &code, &phrase).await
+}
+
+#[tauri::command]
+pub async fn sync_now(state: S<'_>) -> AppResult<Option<sync::engine::Report>> {
+    state.sync.sync_now(&state.pool).await
+}
+
+#[tauri::command]
+pub async fn sync_phrase(state: S<'_>) -> AppResult<String> {
+    state.sync.phrase()
+}
+
+#[tauri::command]
+pub async fn sync_turn_off(state: S<'_>) -> AppResult<()> {
+    state.sync.turn_off(&state.pool).await
+}
+
+#[tauri::command]
+pub async fn sync_held(state: S<'_>) -> AppResult<Vec<sync::service::HeldRow>> {
+    sync::service::held(&state.pool).await
+}
+
+#[tauri::command]
+pub async fn sync_discard_held(state: S<'_>, table: String, row_id: String) -> AppResult<()> {
+    sync::service::discard_held(&state.pool, &table, &row_id).await
 }

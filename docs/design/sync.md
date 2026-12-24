@@ -1,6 +1,6 @@
 # Design: sync between your own machines
 
-Status: **approved 2026-12-24; phases 1–3 built**: groundwork and the sync engine inside the app (no screens yet, so still off for everyone), and the server in `sync-server/`. Written 2026-12-24.
+Status: **approved 2026-12-24; phases 1–4 built**: the sync engine and its screens inside the app (off until set up), and the server in `sync-server/` with an install script. Written 2026-12-24.
 
 ## 1. Goal
 
@@ -288,7 +288,27 @@ Each phase ships behind the Sync setting, which stays off by default, so release
   - a newer schema waits for an update
   - a revoked device is told so
 
-## 18. Decisions to record when this is approved
+## 18. Phase 4 as built
+
+- **Settings → Sync** (`src/lib/forms/SyncSettings.svelte`):
+  - When off: **Set up on this Mac** or **Join from another Mac**, with the server address, one-time code and, for joining, the pairing phrase. Joining warns when the Mac already has customers, and backs it up first.
+  - When on: server, device name, last sync, changes waiting, the last error, **Sync now**, **Show pairing phrase**, **Turn off sync…**, and the held rows, each with **Discard**.
+- **`src/sync/service.rs`:** the device token and sync key in the system keychain (`sync:token`, `sync:key`), cached in memory once read. A round runs 3 s after launch, then every minute and after a meeting stops, one at a time.
+- **Status:** a line in the sidebar (Synced 2 min ago, Syncing…, Sync problem, N waiting). The frontend polls `sync_status`. When a round wrote other devices' changes, it refreshes the sidebar and reloads an open meeting, unless that meeting runs here or the cursor is in a field.
+- **Join with existing data:** merges by the usual rules after an automatic backup, instead of the review screen planned in section 10. The clash rules cover what that screen would have shown, and the rows they can't settle are listed as held.
+- **"Running on another Mac":** migration 0017 adds `meeting_here`, a table that isn't synced, recording the meetings started on this device (kept by triggers on `meeting.status`).
+  - Closing or relaunching the app only stops meetings started here.
+  - Only those block starting another meeting.
+  - The idle guard ignores the others.
+  - Such a meeting shows a badge, and Record is off for it. Stop still works and ends it everywhere.
+- **Restore:** after a restore on a synced device, `sync::after_restore` resets the cursor, queues every row again and sets `include_own`. The next pull then asks the server for this device's own changes too (`?own=true`), so it converges with the others instead of keeping older copies.
+- **Turning sync on** again resets the cursor. Turning it off clears the outbox, the held rows and the keychain items.
+- **Install script:** `sync-server/deploy/install.sh` builds the server on Debian or Ubuntu with its own Rust in `/opt/cadenze-sync`, installs the service, runs `tailscale serve`, and with `--firewall` sets up ufw. It's safe to rerun to update.
+- **Tests:**
+  - Rust: a meeting running on another device; restore catch-up; the service with an in-memory vault.
+  - Playwright: the bridge runs a real server; set up, phrase, sync, turn off; validation errors.
+
+## 19. Decisions to record when this is approved
 
 - Local-first sync, not a hosted database.
 - Tailscale-only server, not knockd. fwknop if a public path is ever needed.

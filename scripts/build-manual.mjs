@@ -59,6 +59,7 @@ const SECTIONS = [
     'Your data',
     [
       ['backups-and-sharing', 'Backups, handoff and CSV'],
+      ['sync', 'Sync between your Macs'],
       ['settings', 'Settings'],
       ['privacy', 'Privacy and data'],
     ],

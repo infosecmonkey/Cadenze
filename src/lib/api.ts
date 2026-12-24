@@ -21,6 +21,9 @@ import type {
   MacWhisperStatus,
   FluidVoiceRecording,
   FluidVoiceStatus,
+  HeldRow,
+  SyncReport,
+  SyncStatus,
   OllamaModel,
   Provider,
   RecordingStatus,
@@ -215,5 +218,13 @@ export const api = {
   importFluidVoice: (meetingId: string, recording: FluidVoiceRecording) =>
     invoke<Meeting>('import_fluidvoice', { meetingId, recording }),
   ollamaModels: (url: string) => invoke<OllamaModel[]>('ollama_models', { url }),
+  syncStatus: () => invoke<SyncStatus>('sync_status'),
+  syncSetUp: (server: string, code: string) => invoke<string>('sync_set_up', { server, code }),
+  syncJoin: (server: string, code: string, phrase: string) => invoke<void>('sync_join', { server, code, phrase }),
+  syncNow: () => invoke<SyncReport | null>('sync_now'),
+  syncPhrase: () => invoke<string>('sync_phrase'),
+  syncTurnOff: () => invoke<void>('sync_turn_off'),
+  syncHeld: () => invoke<HeldRow[]>('sync_held'),
+  syncDiscardHeld: (table: string, rowId: string) => invoke<void>('sync_discard_held', { table, rowId }),
   generateSampleData: () => invoke<{ customers: number; meetings: number; tasks: number }>('generate_sample_data'),
 };

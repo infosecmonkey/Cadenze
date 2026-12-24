@@ -211,7 +211,8 @@ pub async fn start(pool: &SqlitePool, id: &str) -> AppResult<Meeting> {
         return Ok(meeting);
     }
     let running: Option<String> = sqlx::query_scalar(
-        "SELECT title FROM meeting WHERE status = 'InProgress' AND deleted_at IS NULL AND id <> ?",
+        "SELECT title FROM meeting WHERE status = 'InProgress' AND deleted_at IS NULL AND id <> ?
+           AND id IN (SELECT meeting_id FROM meeting_here)",
     )
     .bind(id)
     .fetch_optional(pool)
@@ -338,11 +339,16 @@ pub async fn set_audio_path(pool: &SqlitePool, id: &str, path: &str) -> AppResul
     Ok(())
 }
 
-/// Called when the app exits: stops any running meeting now and flags it.
+/// Meetings that another device is running (seen here through sync).
+pub const ELSEWHERE: &str =
+    "status = 'InProgress' AND id NOT IN (SELECT meeting_id FROM meeting_here)";
+
+/// Called when the app exits: stops any meeting running here now and flags it.
 pub async fn auto_stop_running(pool: &SqlitePool) -> AppResult<u64> {
     let res = sqlx::query(
         "UPDATE meeting SET status = 'Completed', ended_at = ?1, auto_stopped = 1, updated_at = ?1
-         WHERE status = 'InProgress' AND deleted_at IS NULL",
+         WHERE status = 'InProgress' AND deleted_at IS NULL
+           AND id IN (SELECT meeting_id FROM meeting_here)",
     )
     .bind(now())
     .execute(pool)
@@ -362,7 +368,8 @@ pub async fn recover_interrupted(pool: &SqlitePool) -> AppResult<u64> {
              COALESCE((SELECT MAX(updated_at) FROM task_update u WHERE u.meeting_id = meeting.id), started_at),
              COALESCE((SELECT MAX(updated_at) FROM roll_call r WHERE r.meeting_id = meeting.id), started_at)
            ), ?1)
-         WHERE status = 'InProgress' AND deleted_at IS NULL",
+         WHERE status = 'InProgress' AND deleted_at IS NULL
+           AND id IN (SELECT meeting_id FROM meeting_here)",
     )
     .bind(now())
     .execute(pool)

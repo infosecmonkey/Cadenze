@@ -4,7 +4,7 @@
 
 ## Your data stays on your computer
 
-Cadenze keeps everything in a local SQLite database: customers, contacts, meetings, tasks, notes, decisions, transcripts and minutes. Recordings and PDFs are files next to it. There's no Cadenze account, no server and no telemetry.
+Cadenze keeps everything in a local SQLite database: customers, contacts, meetings, tasks, notes, decisions, transcripts and minutes. Recordings and PDFs are files next to it. There's no Cadenze account and no telemetry, and no server unless you run your own for [sync](sync.md).
 
 | System | Data folder |
 |---|---|
@@ -20,6 +20,7 @@ Only for things you turn on or start:
 
 - **AI summaries with a cloud provider:** the meeting text goes to the provider you chose, only when you press **Summarize with**. **See what will be sent** shows it first. Ollama keeps it on your own hardware.
 - **SMTP:** sending minutes through your mail server.
+- **Sync, if you set it up:** your data goes to your own sync server, encrypted on this Mac first with a key only your Macs have. Recordings don't sync. See [Sync between your Macs](sync.md).
 - **Whisper models:** downloaded once, when you choose one.
 - **Update check:** at launch, Cadenze reads the latest release information from GitHub. Turn it off in **Settings → Updates**.
 

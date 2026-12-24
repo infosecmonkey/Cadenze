@@ -69,6 +69,8 @@ export class WorkspaceState {
   );
   selected = $derived(this.items.find((i) => i.key === this.selectedKey) ?? null);
   running = $derived(this.ws?.meeting.status === 'InProgress');
+  /** Running on another of the user's Macs (seen through sync). */
+  elsewhere = $derived(this.running && !!this.ws?.running_elsewhere);
   isRecording = $derived.by(() => this.recording?.meeting_id === this.meetingId);
   allExpanded = $derived(this.visible.length > 0 && this.visible.every((i) => this.expanded.has(i.key)));
 

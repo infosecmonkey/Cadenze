@@ -1,10 +1,26 @@
 <script lang="ts">
-  import { tick } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { nav } from '../state.svelte';
+  import { syncWatch } from '../sync.svelte';
   import { treeKeyAction, treeKeyFor, visibleNodes, type VisibleNode } from '../tree';
   import logoDark from '../../assets/brand/logo-dark.svg';
   import logoLight from '../../assets/brand/logo-light.svg';
   import Icon from './Icon.svelte';
+
+  onMount(() => syncWatch.start());
+  // Ticks so "Synced 2 min ago" stays current.
+  let clock = $state(Date.now());
+  onMount(() => {
+    const t = setInterval(() => (clock = Date.now()), 30_000);
+    return () => clearInterval(t);
+  });
+  function ago(iso: string): string {
+    const mins = Math.floor((clock - new Date(iso).getTime()) / 60_000);
+    if (mins < 1) return 'just now';
+    if (mins < 60) return `${mins} min ago`;
+    const h = Math.floor(mins / 60);
+    return h < 24 ? `${h} h ago` : new Date(iso).toLocaleDateString();
+  }
 
   interface Props {
     onnewcustomer: () => void;
@@ -125,6 +141,26 @@
   </div>
 
   <div class="border-t border-line px-2.5 pt-2">
+    {#if syncWatch.status?.enabled}
+      {@const st = syncWatch.status}
+      {@const trouble = !!st.last_error || st.held > 0 || !!st.last_report?.needs_update}
+      <button
+        class="flex w-full items-center gap-2 rounded-lg px-2.5 py-1 text-[12px] {trouble ? 'text-amber-700 dark:text-amber-400' : 'text-subtle hover:text-fg'}"
+        onclick={() => nav.go({ kind: 'settings' })}
+        title={st.last_error ?? 'Sync with your other Macs. Open Settings → Sync'}
+        data-testid="sync-indicator"
+      >
+        <Icon name="sync" size={13} class={st.running ? 'animate-spin [animation-duration:2s]' : ''} />
+        <span class="truncate">
+          {#if st.running}Syncing…
+          {:else if st.last_error}Sync problem
+          {:else if st.last_report?.needs_update}Update Cadenze to sync
+          {:else if st.held > 0}{st.held} waiting to sync
+          {:else if st.last_sync_at}Synced {ago(st.last_sync_at)}
+          {:else}Not synced yet{/if}
+        </span>
+      </button>
+    {/if}
     <button
       class="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] {nav.route.kind === 'settings' ? 'bg-surface font-medium text-fg' : 'text-muted hover:bg-surface/60 hover:text-fg'}"
       onclick={() => nav.go({ kind: 'settings' })}

@@ -566,3 +566,11 @@ Two questions from Phase 1 got no answer, so I used the safer default for each. 
 - **Clash rule:** the lower UUID keeps a unique key, and only the device that made the losing row changes it. Every device converges without a central decision, and nobody else's row is ever renumbered on them.
 - **Held rows** (`sync_held`, migration 0016): rows that can't be applied yet wait and are retried each round, instead of stopping sync.
 
+## Sync screens and background sync (2026-12-24)
+
+- **What:** phase 4 of `docs/design/sync.md`: Settings → Sync, a sidebar status line, and a round every minute in the background.
+- **Credentials:** the device token and the sync key live in the system keychain, never in the database or settings.json.
+- **Joining with existing data:** merges after an automatic backup, rather than a review screen. The clash rules already settle what that screen would show, and anything they can't settle is listed under "Waiting to sync" with a Discard button.
+- **Meetings started on another device** are tracked through a table that isn't synced (`meeting_here`), so this device never stops another one's running meeting on close or relaunch.
+- **Restoring a backup on a synced device** catches it up with the server (newest edit wins, as everywhere), instead of rolling every Mac back. Rolling back for good means turning sync off first. This keeps devices from silently disagreeing.
+

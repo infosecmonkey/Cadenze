@@ -1,7 +1,7 @@
 //! Everything the meeting workspace screen shows, in one round trip.
 
 use serde::Serialize;
-use sqlx::SqlitePool;
+use sqlx::{AssertSqlSafe, SqlitePool};
 
 use crate::domain::contact::{self, Contact};
 use crate::domain::customer::{self, Customer};
@@ -17,6 +17,8 @@ use crate::error::AppResult;
 #[derive(Debug, Clone, Serialize)]
 pub struct Workspace {
     pub meeting: Meeting,
+    /// The meeting is running on another device (seen through sync).
+    pub running_elsewhere: bool,
     pub series: MeetingSeries,
     pub customer: Customer,
     /// All of the customer's contacts, deleted ones included so historic
@@ -34,7 +36,15 @@ pub async fn load(pool: &SqlitePool, meeting_id: &str) -> AppResult<Workspace> {
     let meeting = meeting::get(pool, meeting_id).await?;
     let series = series::get(pool, &meeting.series_id).await?;
     let customer = customer::get(pool, &series.customer_id).await?;
+    let running_elsewhere: bool = sqlx::query_scalar(AssertSqlSafe(format!(
+        "SELECT ({}) FROM meeting WHERE id = ?",
+        meeting::ELSEWHERE
+    )))
+    .bind(meeting_id)
+    .fetch_one(pool)
+    .await?;
     Ok(Workspace {
+        running_elsewhere,
         contacts: contact::list_all_for_customer(pool, &customer.id).await?,
         roll_call: roll_call::entries(pool, meeting_id).await?,
         tasks: task::for_meeting(pool, &meeting, task::today()).await?,

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { syncWatch } from '../sync.svelte';
   import { onMount, tick, untrack } from 'svelte';
   import ConfirmDialog from '../components/ConfirmDialog.svelte';
   import MeetingForm from '../forms/MeetingForm.svelte';
@@ -38,6 +39,15 @@
   });
 
   // Stopped by the idle guard while this page was open: show it as stopped.
+  // Another Mac's changes arrived: reload, unless this meeting runs here
+  // (then you're the one editing it, and a reload could disturb typing).
+  let seenSync = untrack(() => syncWatch.changes);
+  $effect(() => {
+    if (syncWatch.changes !== seenSync) {
+      seenSync = syncWatch.changes;
+      if ((!w.running || w.elsewhere) && !isTyping(document.activeElement)) void w.load();
+    }
+  });
   let seenStop = untrack(() => nav.externalStop);
   $effect(() => {
     if (nav.externalStop !== seenStop) {

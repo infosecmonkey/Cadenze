@@ -4,6 +4,7 @@
   import PageHeader from '../components/PageHeader.svelte';
   import { formatBytes, pickFolder } from '../files';
   import OllamaRow from '../forms/OllamaRow.svelte';
+  import SyncSettings from '../forms/SyncSettings.svelte';
   import { formatDateTime } from '../format';
   import { palette } from '../palette.svelte';
   import { api } from '../api';
@@ -452,6 +453,8 @@
         <p class="-mt-1 text-xs text-muted">Adds two fictional customers (Northwind Logistics and Contoso Health) with meetings, tasks and decisions, to try things out or demo the app. Delete the customers to remove them.</p>
         <button type="button" class="btn" onclick={addSample} disabled={sampleBusy}>{sampleBusy ? 'Adding…' : 'Add sample customers'}</button>
       </section>
+
+      <SyncSettings />
 
       <section class="card space-y-4" aria-labelledby="backup-heading">
         <h2 id="backup-heading" class="card-title">Backups</h2>
