@@ -1,0 +1,241 @@
+# Design: sync between your own machines
+
+Status: **draft for review**, nothing built yet. Written 2026-12-24.
+
+## 1. Goal
+
+Use Cadenze on several Macs (say, an office desktop where most meetings happen and one or two laptops) and see the same customers, meetings, tasks and minutes on each, without giving up what Cadenze is today: a local app that works fully offline.
+
+**In scope (version 1):**
+- One person, several of their own devices.
+- A small server the user runs themselves, such as a low-cost VPS.
+- Optional. With sync off, Cadenze behaves exactly as it does now.
+
+**Not in scope yet:**
+- Sharing customers with other people, such as an account manager. Section 12 covers how the design leaves room for it.
+- A web interface.
+- Windows and Linux clients. They should work unchanged, but they won't be tested in version 1.
+
+## 2. Principles
+
+1. **Local first.** Every device keeps its full local database and works offline. Sync runs in the background and never blocks a meeting.
+2. **The server is a mailbox, not a database.** It stores an ordered log of encrypted changes and encrypted files. It can't read customer data, and it makes no decisions about it.
+3. **Unreachable from the internet.** The server only listens on a private network that only the user's devices can reach.
+4. **Nothing new to trust in the app.** The merge rules are the ones `.cadenze` handoff import already uses and tests: UUIDs, newer `updated_at` wins, task keys re-numbered on collision.
+5. **No new failure that loses data.** Every device still makes its local backups. A broken server or a lost key means "sync stopped", never "data gone".
+
+## 3. Recommended setup
+
+```
+ Mac (office) ─┐
+ Laptop 1 ─────┼── Tailscale (WireGuard) ──► VPS: tailscale serve :443 (HTTPS)
+ Laptop 2 ─────┘                                  └─► cadenze-sync on 127.0.0.1:8787
+                                                        ├─ sync.db   (change log, SQLite)
+                                                        └─ blobs/    (encrypted files)
+ Public interface of the VPS: nothing listening for Cadenze (firewall drops it)
+```
+
+- **Network:** Tailscale, which the VPS may already run. The sync service binds to `127.0.0.1` only. `tailscale serve` publishes it on the tailnet as `https://<vps-name>.<tailnet>.ts.net`, with a real TLS certificate that Tailscale issues and renews.
+- **Firewall:** the VPS's public interface allows nothing for Cadenze, and ideally only SSH, or not even SSH if the user is comfortable administering it over Tailscale.
+- **Tailnet ACL:** only the user's Cadenze devices (for example, tagged `tag:cadenze`) may reach the server on port 443.
+
+### Why not knockd
+
+knockd hides a port until a client "knocks" on a secret sequence of closed ports, then opens it for that client's IP. It does hide the server, but:
+
+- The knock sequence travels in the clear and can be replayed by anyone who sees it. That includes hotel and conference Wi-Fi, which is where laptops are on the road.
+- After the knock, the port is open to that IP, so everyone behind the same NAT gets in too.
+- It adds a moving part (knock, wait, connect, close) to every sync, on every device.
+
+Binding the service to Tailscale gives a stronger version of the same property: the port doesn't exist on the internet at all, and reaching it needs a device key that WireGuard checks cryptographically.
+
+If a public path is ever needed (for a device that can't run Tailscale), use **fwknop** (Single Packet Authorization) instead of knockd. fwknop sends one encrypted, signed packet that can't be replayed. Even then, the per-device token below still applies. This is not planned for version 1.
+
+## 4. What syncs
+
+| Data | Syncs | Notes |
+|---|---|---|
+| Customers, contacts, series, people and roles, distribution, teams | Yes | Rows, merged by UUID |
+| Meetings, roll call, tasks, assignees, updates, notes, decisions, links | Yes | |
+| Minutes report records and send history | Yes | So "resend to who missed it" works from any device |
+| Minutes PDFs | Yes, as files | Small. Downloaded right away |
+| Transcripts and AI summaries | Yes | They're columns on the meeting |
+| Recordings (Opus audio) | Optional, off by default | Large. Uploaded on Wi-Fi. Downloaded when opened |
+| Settings (`settings.json`) | No, for version 1 | Per device. Possibly "Your company" and email templates later |
+| API keys, SMTP password (keychain) | **Never** | |
+| Whisper models, backups, backup folders | No | Per device |
+
+## 5. How a change travels
+
+### On each device
+
+- **Outbox:** a new migration adds a `sync_outbox` table, plus SQLite triggers on every synced table that record `(table, row id)` whenever a row is inserted, updated or soft-deleted. Triggers catch every write path (commands, import, merge, migrations) without touching the domain code.
+- **Cursor:** a `sync_state` table holds this device's ID, the last server change number it has applied, and status.
+
+### Push
+
+The device reads its outbox and loads each row's current values (the same JSON shape the `.cadenze` bundle uses). It encrypts each row, then sends them in batches:
+
+```
+POST /v1/changes
+{ "device": "<id>", "schema": 15,
+  "changes": [ { "client_change_id": "<uuid>", "table": "task", "row_id": "<uuid>",
+                 "nonce": "...", "ciphertext": "..." } ] }
+→ { "accepted": [ { "client_change_id": "...", "seq": 10423 } ] }
+```
+
+- The server gives each change the next number (`seq`) and stores it. `client_change_id` makes a retry harmless: if it's already stored, the existing `seq` comes back.
+- The outbox entry is cleared only after the server acknowledges it.
+
+### Pull
+
+```
+GET /v1/changes?since=10400&limit=500
+→ { "changes": [ { "seq": 10401, "device": "...", "table": "...", "row_id": "...",
+                   "schema": 15, "nonce": "...", "ciphertext": "..." } ],
+    "more": false }
+```
+
+- The device decrypts each change and applies it with the bundle merge rules (section 6), all in one transaction, then advances its cursor.
+- Changes this device sent itself are skipped.
+- Rows from a newer schema than this app understands are held back, with a prompt to update Cadenze on this device. The device doesn't advance past them.
+
+`table` and `row_id` stay unencrypted so the server can compact the log (keep only the latest change per row once every device has passed it). They're UUIDs and table names, with no customer content. Encrypting them too is possible, at the cost of compaction.
+
+### When it runs
+
+- At launch.
+- Every few minutes while the app is open.
+- A few seconds after a change, debounced.
+- When a meeting stops.
+
+Sync never runs inside an editing transaction. The UI shows a small status: synced, syncing, offline, or a problem.
+
+## 6. Merging and conflicts
+
+**Rows:** a row from another device is inserted if it's new. If it already exists, the newer `updated_at` wins. Soft deletes (`deleted_at`) propagate like any other change. These are exactly the `.cadenze` import rules.
+
+- **Single user means few real conflicts:** a conflict needs the same row edited on two devices before they sync. Last-writer-wins is acceptable, and quietly applied, like "Take theirs for all".
+- **Clock safety:** `updated_at` comes from the device clock. Macs keep time via NTP, but to be safe the app never lets a row's `updated_at` go backwards. An edit stamps `max(now, previous updated_at + 1 ms)`.
+- **Losing edits:** a row that loses is kept in a small local `sync_conflicts` log for 30 days. If something seems lost, it can be found there and restored with one click. Version 1 can ship the log without a UI for it.
+
+**Task keys** (`ACME-0043`): keys are per customer and come from `task_seq`, which is unique per customer. Two devices offline at the same time can both create `ACME-0043`.
+
+- **Rule:** the task with the lower UUID (UUIDv7, so in practice the earlier one) keeps the number.
+- **The other task's own device re-numbers it,** to the next free number there, using the existing bundle re-key code. It then pushes the change like any edit and tells the user "ACME-0043 on this Mac is now ACME-0047".
+- **Another device that receives the losing task before the re-numbered version** holds it in a pending queue (it can't insert it, because the number is taken). It applies the task when the re-number arrives.
+
+So every device ends up with the same keys, and only the device that created a task ever changes its key.
+
+**A meeting running on two devices at once:** avoid it rather than merge it. When a device starts a meeting, the change shows on the others as "In progress on <device name>", and pressing Start there asks first. Roll call and entries from both would still merge correctly row by row, but recording should run on one device only.
+
+## 7. Files (PDFs and recordings)
+
+- Files are stored on the server by the SHA-256 of their contents, encrypted on the device first:
+  - `PUT /v1/blobs/<sha256>`, which is idempotent: an existing blob returns 200 straight away.
+  - `GET /v1/blobs/<sha256>`
+- Rows refer to files by relative path, as now. Each synced row that has a file also carries the file's hash, so the device knows what to fetch.
+- **Upload:** files go up after their row. A row whose file hasn't arrived yet shows "Downloading…" for PDFs, or "Recording on <device>; download" for audio.
+- **Recordings:** a setting chooses never, on Wi-Fi only, or always. If recordings don't sync, the transcript still does, so the meeting's text is complete everywhere.
+
+## 8. Encryption
+
+The VPS is someone else's computer, and the data is customer meeting content, so the server only ever sees ciphertext.
+
+- **Sync key:** one random 256-bit key, made on the first device that turns sync on. It's stored in the keychain, never on the server.
+- **Cipher:** XChaCha20-Poly1305 for each row and file, with a fresh random nonce each time. The associated data binds the ciphertext to its table, row ID and schema, so a change can't be moved to another row.
+- **Adding a device:** the first device shows a pairing code, a QR code or a 24-word phrase holding the sync key. The new device scans or types it. It's shown once, and not sent over the network.
+- **Lost key:** if every device and the phrase are lost, the server copy is unreadable. That's by design. Each device still has its local database and backups.
+- **Rotating the key** (for example, after losing a laptop): make a new key, re-upload everything from one device, and pair the others again. Version 1 can make this a documented manual step.
+
+## 9. Authentication and devices
+
+Two layers, both required:
+
+1. **The network:** only devices in the user's tailnet that the ACL allows can reach the server at all.
+2. **A per-device token:**
+   - `cadenze-sync add-device "<device name>"` on the server prints a one-time code.
+   - The app trades the code for a long-lived token (`POST /v1/devices/enroll`) and stores the token in the keychain.
+   - Every request carries `Authorization: Bearer <token>`. The server stores only a hash of it.
+   - `cadenze-sync devices` lists devices and when each last synced. `cadenze-sync revoke <device>` cuts one off.
+
+`tailscale serve` also passes the caller's Tailscale identity in a request header. The server can check that it matches the device the token was issued to, which costs nothing.
+
+A stolen laptop is covered by: revoking its token, removing it from the tailnet, FileVault on the laptop itself, and rotating the key if the laptop was unlocked.
+
+## 10. Turning sync on (first run)
+
+**First device**, the one with the real data:
+1. Settings → Sync → **Set up sync**: enter the server address and the enrolment code.
+2. Cadenze makes the sync key and shows the pairing phrase. Keep it somewhere safe, such as a password manager.
+3. It uploads everything: all rows, then PDFs, then recordings if that's turned on. Progress is shown. A local backup is taken first.
+
+**Each other device:**
+1. **Set up sync**, then **Join**: the server address, an enrolment code and the pairing phrase.
+2. **If this device has no data:** it downloads everything.
+3. **If it already has data** (an older copy, or sample data): Cadenze takes a backup, then shows the same review screen as importing a `.cadenze` bundle, listing what differs. After you confirm, the device's own rows are pushed and the server's are applied. Sample-data customers can be left out on this screen.
+
+**Turning sync off** on a device keeps its local data and stops syncing. **Leave and erase server data** is a separate, explicit action.
+
+## 11. The server
+
+- **Program:** `cadenze-sync`, a single Rust binary built from this repository (a new `sync-server/` crate). It uses axum and SQLite: the user has one person's data, so SQLite is plenty.
+- **Tables:**
+  - `changes(seq, device_id, client_change_id unique, tbl, row_id, schema, nonce, ciphertext, received_at)`
+  - `devices(id, name, token_hash, created_at, last_seen_at, revoked_at)`
+  - `blobs(sha256, size, created_at)`, with the files in `blobs/`
+- **Endpoints:**
+  - `POST /v1/devices/enroll`
+  - `GET /v1/changes`, `POST /v1/changes`
+  - `PUT/GET /v1/blobs/:sha`
+  - `GET /v1/health`
+- **Compaction:** a nightly job drops changes that a newer change to the same row has superseded, once every non-revoked device's cursor is past them. Blobs that no row refers to any more are deleted after 30 days.
+- **Deploy:** a systemd unit (or Docker, if preferred) running as an unprivileged user, with the data in `/var/lib/cadenze-sync`. Then `tailscale serve --bg https / http://127.0.0.1:8787`.
+- **Server backups:** optional. Every Mac holds the full data, and the server copy is encrypted. A nightly copy of `sync.db` and `blobs/` to anywhere is harmless.
+- **Size:** a few hundred megabytes without recordings. Opus recordings run about 10 MB per meeting hour.
+
+## 12. Later: sharing with other people
+
+Sharing customers with an account manager doesn't fit one sync key and one person's server as-is. The design leaves room for it:
+
+- **Per-customer keys** in place of one global key. Sharing a customer means sharing that customer's key with the other person's devices, wrapped with their public key.
+- **A `customer_id`** on each change (encrypted, or as an opaque tag), so the server can send each person only what they're allowed to see.
+- **Users with identity,** probably the company's SSO, where a company server hosts it.
+- **Task keys and real conflicts** between two people need the review screen, not silent last-writer-wins.
+
+None of this changes the version 1 wire format beyond adding fields, so version 1 isn't wasted work.
+
+## 13. Risks and open questions
+
+1. **Where customer data may live.** ~~Open~~ **Settled for the first user:** their data may live on their own server, and every device they plan to use is already on their tailnet. Anyone else running this should check their employer's data-handling policy before syncing work meetings to a personal server, and whether a work laptop may join a personal tailnet.
+2. **Recordings:** sync them, or keep them on the device that recorded them? The default here is not to sync them.
+3. **Settings:** should "Your company", the minutes email templates and the AI provider choice (not the keys) sync? The suggestion is to add a small synced settings subset in version 1.1.
+4. **Updates across devices:** devices on different Cadenze versions sync only while their schema matches or is older. A device that's behind is asked to update. In practice the in-app updater keeps them close.
+5. **Clock skew beyond NTP:** covered by the monotonic `updated_at` rule. A hybrid logical clock is the fallback if it's ever a problem.
+
+## 14. Plan
+
+| Phase | What | Rough size |
+|---|---|---|
+| 0 | Settle the remaining open questions (recordings, synced settings) | A conversation |
+| 1 | Outbox triggers, `sync_state`, monotonic `updated_at`, row serialization shared with bundles | 1 session |
+| 2 | `cadenze-sync` server: enrol, changes, blobs, CLI, systemd and Tailscale setup notes, tests | 1–2 sessions |
+| 3 | Client sync engine: push, pull, apply with merge, task re-key rule, pending queue, encryption, pairing | 2 sessions |
+| 4 | Settings → Sync screens, status indicator, first-run and join-with-existing-data review, "in progress on another device" | 1 session |
+| 5 | Files: PDFs, then optional recordings | 1 session |
+| 6 | Hardening: two-device end-to-end tests (two app instances with an in-process server), offline and retry, a revoked device, schema mismatch | 1 session |
+
+Each phase ships behind the Sync setting, which stays off by default, so releases can continue while sync is built.
+
+**Tests:**
+- Merge and re-key rules as unit tests, extending the bundle tests.
+- A test that runs the server in-process with two client databases syncing through it, including both offline at once, creating colliding task keys, then syncing.
+- Playwright for the setup and join screens.
+
+## 15. Decisions to record when this is approved
+
+- Local-first sync, not a hosted database.
+- Tailscale-only server, not knockd. fwknop if a public path is ever needed.
+- End-to-end encryption, with the server storing ciphertext only.
+- Last-writer-wins per row for one person, with a local conflict log.
+- The task-key rule: the lower UUID keeps the number, and the owning device re-numbers.
