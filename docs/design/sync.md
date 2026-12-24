@@ -1,6 +1,6 @@
 # Design: sync between your own machines
 
-Status: **approved 2026-12-24; phases 1 and 2 built** (groundwork inside the app, off by default; the server in `sync-server/`). Written 2026-12-24.
+Status: **approved 2026-12-24; phases 1–3 built**: groundwork and the sync engine inside the app (no screens yet, so still off for everyone), and the server in `sync-server/`. Written 2026-12-24.
 
 ## 1. Goal
 
@@ -144,7 +144,7 @@ The VPS is someone else's computer, and the data is customer meeting content, so
 
 - **Sync key:** one random 256-bit key, made on the first device that turns sync on. It's stored in the keychain, never on the server.
 - **Cipher:** XChaCha20-Poly1305 for each row and file, with a fresh random nonce each time. The associated data binds the ciphertext to its table, row ID and schema, so a change can't be moved to another row.
-- **Adding a device:** the first device shows a pairing code, a QR code or a 24-word phrase holding the sync key. The new device scans or types it. It's shown once, and not sent over the network.
+- **Adding a device:** the first device shows a pairing phrase holding the sync key: 55 base32 characters in groups of five, with a checksum that catches typos. The new device pastes or types it (a QR code can come with the screens). It isn't sent over the network.
 - **Lost key:** if every device and the phrase are lost, the server copy is unreadable. That's by design. Each device still has its local database and backups.
 - **Rotating the key** (for example, after losing a laptop): make a new key, re-upload everything from one device, and pair the others again. Version 1 can make this a documented manual step.
 
@@ -259,7 +259,36 @@ Each phase ships behind the Sync setting, which stays off by default, so release
 - **`serve` refuses an address reachable from the internet** unless given `--public`. Allowed without it: 127.0.0.1, ::1, and Tailscale's 100.64.0.0/10 and fd7a:115c:a1e0::/48.
 - **Tested:** 12 server tests, plus a run of the real binary over HTTP. CI runs the server's fmt, clippy and tests on Linux. The systemd unit hasn't run on a real server yet.
 
-## 17. Decisions to record when this is approved
+## 17. Phase 3 as built
+
+- **`src/sync/crypto.rs`:** XChaCha20-Poly1305 (`chacha20poly1305` crate), with a 24-byte random nonce for each seal.
+  - Associated data: `cadenze-sync v1 / row / table / row id / schema`, or `… / file / sha256`.
+  - Pairing phrase: base32 of the key plus 2 checksum bytes. Case, spaces, dashes and the look-alikes 0/O, 1/I and 8/B are forgiven.
+  - In the keychain, the key is stored as base64.
+- **`src/sync/client.rs`:** HTTPS to the server. A bare name gets `https://`. Plain `http://` is refused except to localhost.
+- **`src/sync/engine.rs`:** one round is pull, then push.
+  - **Pull:** pages of 500, one transaction each. Each page writes its rows, retries held rows, holds rows whose parent is missing (found with `pragma_foreign_key_check`), then moves the cursor.
+  - **Newer schema:** a change from a newer schema stops the pull just before it and sets `needs_update`.
+  - **Push:** sends the outbox in batches and acknowledges each batch.
+  - **Outcome:** recorded in `sync_state` (`last_sync_at` or `last_error`).
+- **Clashes:** the lower id keeps the key, and the device whose row lost fixes it as a local change, which then syncs:
+  - **Tasks** (`task_seq` and `task_key`): the local task gets the next free number.
+  - **Minutes versions:** the local report gets the next version.
+  - **Duplicate links** (the same person added to a series on two devices): the losing link is soft-deleted.
+  - **When the incoming row loses,** it's held (or, for a link, merged away) until its device fixes it.
+  - **Other clashes** (the same contact email or customer short code created on two devices offline) are held. Phase 4 shows held rows so they can be sorted out by hand.
+- **`set_up` and `join`** (`src/sync/mod.rs`) enrol with the server and turn sync on. They return the token and key for the caller to keep in the keychain. `join` checks the phrase against data already on the server before turning anything on.
+- **Tested** with devices syncing through the real server over HTTP (`src/sync/two_devices.rs`):
+  - a second device gets everything, and edits and deletes flow both ways
+  - the server stores only ciphertext
+  - an offline task-key clash resolves in either sync order
+  - a duplicate link merges
+  - a child arriving before its parent waits for it
+  - a wrong phrase is refused
+  - a newer schema waits for an update
+  - a revoked device is told so
+
+## 18. Decisions to record when this is approved
 
 - Local-first sync, not a hosted database.
 - Tailscale-only server, not knockd. fwknop if a public path is ever needed.

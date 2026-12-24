@@ -42,6 +42,11 @@ whisper-rs = "0.16"
 audiopus = "0.3.0-rc.0"
 ogg = "0.9"
 reqwest = { version = "0.13", features = ["json"] }
+# Sync: end-to-end encryption of rows and files (docs/design/sync.md).
+chacha20poly1305 = "0.10"
+base64 = "0.22"
+getrandom = "0.3"
+sha2 = "0.10"
 # Already in the tree via Tauri; used directly for the backup timer.
 tokio = { version = "1", features = ["time"] }
 keyring = "4"
@@ -64,4 +69,6 @@ whisper-rs = { version = "0.16", features = ["metal"] }
 screencapturekit = { version = "11", features = ["macos_13_0"] }
 
 [dev-dependencies]
+# The real sync server, for tests that sync two databases through it.
+cadenze-sync = { path = "../sync-server" }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }

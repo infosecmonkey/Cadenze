@@ -167,7 +167,7 @@ mod tests {
         let mut names: Vec<String> = sqlx::query_scalar(
             "SELECT name FROM sqlite_master WHERE type = 'table'
              AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_sqlx%'
-             AND name NOT IN ('sync_state', 'sync_outbox')",
+             AND name NOT IN ('sync_state', 'sync_outbox', 'sync_held')",
         )
         .fetch_all(&pool)
         .await

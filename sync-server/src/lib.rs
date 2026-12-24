@@ -604,6 +604,11 @@ async fn health() -> Json<serde_json::Value> {
 
 // ---------- listening ----------
 
+/// Serves on an already-bound listener (used by `serve` and by tests).
+pub async fn serve_on(listener: tokio::net::TcpListener, state: AppState) -> std::io::Result<()> {
+    axum::serve(listener, router(state)).await
+}
+
 /// Whether `addr` is safe to listen on without `--public`: this machine
 /// only (127.0.0.1, ::1) or a Tailscale address (100.64.0.0/10,
 /// fd7a:115c:a1e0::/48).

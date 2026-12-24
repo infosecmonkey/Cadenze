@@ -1,0 +1,418 @@
+//! Devices syncing through a real `cadenze-sync` server over HTTP.
+//! Each "device" is its own in-memory database.
+
+use std::collections::BTreeMap;
+
+use sqlx::SqlitePool;
+
+use super::client::Api;
+use super::crypto::SyncKey;
+use super::engine::{self, Report};
+use super::*;
+use crate::domain::fixtures;
+use crate::domain::series::{self, StakeholderInput, StakeholderRole};
+use crate::domain::task::{self, TaskInput};
+use crate::domain::{customer, note};
+use crate::rows::{self, TABLES};
+
+struct Server {
+    base: String,
+    state: cadenze_sync::AppState,
+    _dir: std::path::PathBuf,
+}
+
+impl Drop for Server {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self._dir);
+    }
+}
+
+async fn server() -> Server {
+    let dir = std::env::temp_dir().join(format!("cadenze-sync-e2e-{}", util::new_id()));
+    let state = cadenze_sync::open(&dir).await.unwrap();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(cadenze_sync::serve_on(listener, state.clone()));
+    Server {
+        base,
+        state,
+        _dir: dir,
+    }
+}
+
+struct Device {
+    pool: SqlitePool,
+    api: Api,
+    key: SyncKey,
+}
+
+impl Device {
+    async fn sync(&self) -> Report {
+        engine::run(&self.pool, &self.api, &self.key).await.unwrap()
+    }
+}
+
+impl Server {
+    async fn code(&self, name: &str) -> String {
+        cadenze_sync::add_device(&self.state.pool, name)
+            .await
+            .unwrap()
+    }
+
+    /// The first device, with whatever `pool` already holds.
+    async fn first(&self, pool: SqlitePool) -> Device {
+        let creds = set_up(&pool, &self.base, &self.code("Office Mac").await)
+            .await
+            .unwrap();
+        Device {
+            api: Api::new(&self.base, &creds.token).unwrap(),
+            key: creds.key,
+            pool,
+        }
+    }
+
+    async fn join(&self, name: &str, phrase: &str) -> Device {
+        let pool = crate::db::test_pool().await;
+        let creds = join(&pool, &self.base, &self.code(name).await, phrase)
+            .await
+            .unwrap();
+        Device {
+            api: Api::new(&self.base, &creds.token).unwrap(),
+            key: creds.key,
+            pool,
+        }
+    }
+}
+
+/// Every row of every table, for comparing devices.
+async fn dump(pool: &SqlitePool) -> BTreeMap<String, Vec<rows::Row>> {
+    let mut conn = pool.acquire().await.unwrap();
+    let mut out = BTreeMap::new();
+    for t in TABLES {
+        let mut r = rows::fetch(&mut conn, t, "?1 IS NOT NULL", &[])
+            .await
+            .unwrap();
+        r.sort_by(|a, b| a["id"].as_str().cmp(&b["id"].as_str()));
+        out.insert(t.to_string(), r);
+    }
+    out
+}
+
+async fn assert_same(a: &Device, b: &Device) {
+    let (da, db) = (dump(&a.pool).await, dump(&b.pool).await);
+    for t in TABLES {
+        assert_eq!(da[t], db[t], "{t} differs");
+    }
+}
+
+async fn keys(pool: &SqlitePool) -> Vec<String> {
+    let mut k: Vec<String> =
+        sqlx::query_scalar("SELECT task_key FROM task WHERE deleted_at IS NULL")
+            .fetch_all(pool)
+            .await
+            .unwrap();
+    k.sort();
+    k
+}
+
+/// A device with a customer, series, meeting, contact, two tasks and a note.
+async fn seeded() -> (SqlitePool, String, String) {
+    let pool = crate::db::test_pool().await;
+    let c = fixtures::customer(&pool, "Acme Corp", "ACME").await;
+    fixtures::contact(&pool, &c.id, "Dana Whitfield").await;
+    let s = fixtures::series(&pool, &c.id, "Bi-weekly project").await;
+    let m = fixtures::meeting(&pool, &s.id, "2026-12-17T15:00:00Z").await;
+    fixtures::task(&pool, &m.id, "Move the branch VPNs").await;
+    fixtures::task(&pool, &m.id, "Send the licensing quote").await;
+    note::create(&pool, &m.id, "Change freeze Dec 20 to Jan 3".into())
+        .await
+        .unwrap();
+    (pool, s.id, m.id)
+}
+
+#[tokio::test]
+async fn a_second_device_gets_everything_and_edits_flow_both_ways() {
+    let srv = server().await;
+    let (pool, _, meeting) = seeded().await;
+    let mini = srv.first(pool).await;
+    let first = mini.sync().await;
+    assert!(first.pushed >= 7, "{first:?}");
+
+    let laptop = srv.join("Laptop", &mini.key.to_phrase()).await;
+    let got = laptop.sync().await;
+    assert!(got.applied >= 7, "{got:?}");
+    assert_eq!(got.pushed, 0, "nothing echoed back");
+    assert_same(&mini, &laptop).await;
+
+    // Edit a task on the laptop; the Mac gets it.
+    let t: String = sqlx::query_scalar("SELECT id FROM task WHERE task_key = 'ACME-0001'")
+        .fetch_one(&laptop.pool)
+        .await
+        .unwrap();
+    task::update(
+        &laptop.pool,
+        &t,
+        TaskInput {
+            title: "Move the branch VPNs to the new hub".into(),
+            ..Default::default()
+        },
+    )
+    .await
+    .unwrap();
+    assert_eq!(laptop.sync().await.pushed, 1);
+    assert_eq!(mini.sync().await.applied, 1);
+    assert_same(&mini, &laptop).await;
+
+    // Delete a note on the Mac; the laptop sees it deleted.
+    let n: String = sqlx::query_scalar("SELECT id FROM note")
+        .fetch_one(&mini.pool)
+        .await
+        .unwrap();
+    note::delete(&mini.pool, &n).await.unwrap();
+    mini.sync().await;
+    laptop.sync().await;
+    assert_same(&mini, &laptop).await;
+    assert!(
+        note::list_for_meeting(&laptop.pool, &meeting)
+            .await
+            .unwrap()
+            .is_empty()
+    );
+
+    // A quiet round does nothing.
+    let quiet = laptop.sync().await;
+    assert_eq!((quiet.applied, quiet.pushed), (0, 0));
+}
+
+#[tokio::test]
+async fn the_server_sees_only_ciphertext() {
+    let srv = server().await;
+    let (pool, _, _) = seeded().await;
+    let mini = srv.first(pool).await;
+    mini.sync().await;
+    let stored: Vec<String> = sqlx::query_scalar("SELECT ciphertext FROM changes")
+        .fetch_all(&srv.state.pool)
+        .await
+        .unwrap();
+    assert!(!stored.is_empty());
+    for ct in stored {
+        assert!(!ct.contains("Acme") && !ct.contains("VPN"));
+    }
+}
+
+#[tokio::test]
+async fn the_same_task_key_made_offline_on_two_devices_is_renumbered_once() {
+    // Both orders: who syncs first decides which side waits.
+    for mini_first in [true, false] {
+        let srv = server().await;
+        let (pool, _, meeting) = seeded().await;
+        let mini = srv.first(pool).await;
+        mini.sync().await;
+        let laptop = srv.join("Laptop", &mini.key.to_phrase()).await;
+        laptop.sync().await;
+
+        // Offline on both: each makes ACME-0003. The Mac's is older (lower id).
+        let a = fixtures::task(&mini.pool, &meeting, "From the Mac").await;
+        let b = fixtures::task(&laptop.pool, &meeting, "From the laptop").await;
+        assert_eq!(
+            (a.task.task_key.as_str(), b.task.task_key.as_str()),
+            ("ACME-0003", "ACME-0003")
+        );
+
+        let (x, y) = if mini_first {
+            (&mini, &laptop)
+        } else {
+            (&laptop, &mini)
+        };
+        for _ in 0..2 {
+            x.sync().await;
+            y.sync().await;
+        }
+        assert_same(&mini, &laptop).await;
+        assert_eq!(
+            keys(&mini.pool).await,
+            ["ACME-0001", "ACME-0002", "ACME-0003", "ACME-0004"]
+        );
+        let mac_key: String = sqlx::query_scalar("SELECT task_key FROM task WHERE id = ?")
+            .bind(&a.task.id)
+            .fetch_one(&laptop.pool)
+            .await
+            .unwrap();
+        assert_eq!(
+            mac_key, "ACME-0003",
+            "the older task keeps its key (mini_first={mini_first})"
+        );
+        let held: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM sync_held")
+            .fetch_one(&mini.pool)
+            .await
+            .unwrap();
+        assert_eq!(held, 0);
+    }
+}
+
+#[tokio::test]
+async fn the_same_person_added_on_two_devices_ends_up_once() {
+    let srv = server().await;
+    let (pool, series_id, _) = seeded().await;
+    let mini = srv.first(pool).await;
+    mini.sync().await;
+    let laptop = srv.join("Laptop", &mini.key.to_phrase()).await;
+    laptop.sync().await;
+
+    let dana: String = sqlx::query_scalar("SELECT id FROM contact")
+        .fetch_one(&mini.pool)
+        .await
+        .unwrap();
+    for d in [&mini, &laptop] {
+        series::set_stakeholders(
+            &d.pool,
+            &series_id,
+            vec![StakeholderInput {
+                contact_id: dana.clone(),
+                role: StakeholderRole::Attendee,
+            }],
+        )
+        .await
+        .unwrap();
+    }
+    for _ in 0..2 {
+        laptop.sync().await;
+        mini.sync().await;
+    }
+    assert_same(&mini, &laptop).await;
+    assert_eq!(
+        series::list_stakeholders(&mini.pool, &series_id)
+            .await
+            .unwrap()
+            .len(),
+        1
+    );
+}
+
+#[tokio::test]
+async fn a_child_that_arrives_before_its_parent_waits_for_it() {
+    let srv = server().await;
+    let (pool, _, _) = seeded().await;
+    let mini = srv.first(pool).await;
+    mini.sync().await;
+    // A later edit to the customer, then compaction drops its first change:
+    // the customer's only change now comes after its series and tasks.
+    let c: String = sqlx::query_scalar("SELECT id FROM customer")
+        .fetch_one(&mini.pool)
+        .await
+        .unwrap();
+    customer::update(
+        &mini.pool,
+        &c,
+        customer::CustomerInput {
+            name: "Acme Corporation".into(),
+            short_code: "ACME".into(),
+            notes: String::new(),
+        },
+    )
+    .await
+    .unwrap();
+    mini.sync().await;
+    // Two more rounds: the Mac pulls past its own change, then tells the
+    // server so. Compaction only goes as far as every device has confirmed.
+    mini.sync().await;
+    mini.sync().await;
+    assert!(cadenze_sync::compact(&srv.state.pool).await.unwrap() >= 1);
+
+    // A new device pulling one change per page sees children first.
+    let laptop = srv.join("Laptop", &mini.key.to_phrase()).await;
+    engine::run_with_page(&laptop.pool, &laptop.api, &laptop.key, 1)
+        .await
+        .unwrap();
+    let r = laptop.sync().await;
+    assert_eq!(r.held, 0, "{r:?}");
+    assert_same(&mini, &laptop).await;
+}
+
+#[tokio::test]
+async fn a_wrong_phrase_is_refused_before_anything_changes() {
+    let srv = server().await;
+    let (pool, _, _) = seeded().await;
+    let mini = srv.first(pool).await;
+    mini.sync().await;
+    let pool = crate::db::test_pool().await;
+    let err = join(
+        &pool,
+        &srv.base,
+        &srv.code("Laptop").await,
+        &SyncKey::generate().to_phrase(),
+    )
+    .await
+    .err()
+    .expect("refused");
+    assert!(err.to_string().contains("doesn't match"), "{err}");
+    assert!(!state(&pool).await.unwrap().enabled);
+}
+
+#[tokio::test]
+async fn changes_from_a_newer_cadenze_wait_for_an_update() {
+    let srv = server().await;
+    let (pool, _, _) = seeded().await;
+    let mini = srv.first(pool).await;
+    mini.sync().await;
+    let laptop = srv.join("Laptop", &mini.key.to_phrase()).await;
+    laptop.sync().await;
+    let cursor = state(&laptop.pool).await.unwrap().cursor;
+
+    // The Mac "updates" and sends a row stamped with a newer schema.
+    let future = crate::db::schema_version() + 1;
+    let row = {
+        let mut conn = mini.pool.acquire().await.unwrap();
+        let id: String = sqlx::query_scalar("SELECT id FROM note")
+            .fetch_one(&mut *conn)
+            .await
+            .unwrap();
+        rows::fetch_one(&mut conn, "note", &id)
+            .await
+            .unwrap()
+            .unwrap()
+    };
+    let id = row["id"].as_str().unwrap().to_string();
+    let (nonce, ciphertext) = mini.key.seal(
+        &crypto::row_aad("note", &id, future),
+        &serde_json::to_vec(&row).unwrap(),
+    );
+    mini.api
+        .push(
+            future,
+            &[client::ChangeIn {
+                client_change_id: util::new_id(),
+                table: "note".into(),
+                row_id: id,
+                nonce,
+                ciphertext,
+            }],
+        )
+        .await
+        .unwrap();
+
+    let r = laptop.sync().await;
+    assert!(r.needs_update);
+    assert_eq!(r.applied, 0);
+    assert_eq!(
+        state(&laptop.pool).await.unwrap().cursor,
+        cursor,
+        "not skipped past"
+    );
+}
+
+#[tokio::test]
+async fn a_revoked_device_is_told_so() {
+    let srv = server().await;
+    let (pool, _, _) = seeded().await;
+    let mini = srv.first(pool).await;
+    cadenze_sync::revoke(&srv.state.pool, "Office Mac")
+        .await
+        .unwrap();
+    let err = engine::run(&mini.pool, &mini.api, &mini.key)
+        .await
+        .err()
+        .unwrap();
+    assert!(err.to_string().contains("removed from sync"), "{err}");
+    assert!(state(&mini.pool).await.unwrap().last_error.is_some());
+}

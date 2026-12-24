@@ -9,7 +9,13 @@
 //! - Rows applied from another device are neither queued nor re-stamped:
 //!   that happens inside [`begin_applying`] / [`finish_applying`].
 //!
-//! Nothing here talks to a server yet; sync stays off until it's set up.
+//! [`engine`] runs a round of sync against a `cadenze-sync` server
+//! ([`client`]), with rows sealed by [`crypto`]. Sync stays off until a
+//! device is set up with [`set_up`] or [`join`].
+
+pub mod client;
+pub mod crypto;
+pub mod engine;
 
 use serde::Serialize;
 use sqlx::{AssertSqlSafe, Sqlite, SqlitePool, Transaction};
@@ -29,21 +35,33 @@ pub struct SyncState {
     pub last_error: Option<String>,
     /// Rows changed here and not yet acknowledged by the server.
     pub pending: i64,
+    pub server_url: Option<String>,
+    /// This device's name on the server.
+    pub device_name: Option<String>,
+    /// Rows from other devices waiting to be applied (see `sync_held`).
+    pub held: i64,
 }
 
 pub async fn state(pool: &SqlitePool) -> AppResult<SyncState> {
-    let (device_id, enabled, cursor, last_sync_at, last_error): (
+    #[allow(clippy::type_complexity)]
+    let (device_id, enabled, cursor, last_sync_at, last_error, server_url, device_name): (
         Option<String>,
         bool,
         i64,
         Option<String>,
         Option<String>,
+        Option<String>,
+        Option<String>,
     ) = sqlx::query_as(
-        "SELECT device_id, enabled, cursor, last_sync_at, last_error FROM sync_state WHERE id = 1",
+        "SELECT device_id, enabled, cursor, last_sync_at, last_error, server_url, device_name
+         FROM sync_state WHERE id = 1",
     )
     .fetch_one(pool)
     .await?;
     let pending: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM sync_outbox")
+        .fetch_one(pool)
+        .await?;
+    let held: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM sync_held")
         .fetch_one(pool)
         .await?;
     Ok(SyncState {
@@ -53,6 +71,9 @@ pub async fn state(pool: &SqlitePool) -> AppResult<SyncState> {
         last_sync_at,
         last_error,
         pending,
+        server_url,
+        device_name,
+        held,
     })
 }
 
@@ -81,6 +102,67 @@ pub async fn enable(pool: &SqlitePool) -> AppResult<SyncState> {
     }
     tx.commit().await?;
     state(pool).await
+}
+
+/// What a device needs to keep in the system keychain after setting up.
+pub struct Credentials {
+    pub token: String,
+    pub key: crypto::SyncKey,
+}
+
+async fn enrol(
+    pool: &SqlitePool,
+    server: &str,
+    code: &str,
+) -> AppResult<(String, client::Enrolled)> {
+    let base = client::normalize_url(server)?;
+    let enrolled = client::enroll(&base, code).await?;
+    sqlx::query("UPDATE sync_state SET server_url = ?, device_name = ? WHERE id = 1")
+        .bind(&base)
+        .bind(&enrolled.device_name)
+        .execute(pool)
+        .await?;
+    Ok((base, enrolled))
+}
+
+/// Sets up the first device: enrols it, makes the sync key and turns sync
+/// on, queueing everything here for the first upload. Show the user
+/// `key.to_phrase()` to pair the other devices.
+pub async fn set_up(pool: &SqlitePool, server: &str, code: &str) -> AppResult<Credentials> {
+    let (_, enrolled) = enrol(pool, server, code).await?;
+    enable(pool).await?;
+    Ok(Credentials {
+        token: enrolled.token,
+        key: crypto::SyncKey::generate(),
+    })
+}
+
+/// Adds another device with the pairing phrase from the first. If the
+/// server already holds data, the phrase is checked against it before sync
+/// is turned on.
+pub async fn join(
+    pool: &SqlitePool,
+    server: &str,
+    code: &str,
+    phrase: &str,
+) -> AppResult<Credentials> {
+    let key = crypto::SyncKey::from_phrase(phrase)?;
+    let (base, enrolled) = enrol(pool, server, code).await?;
+    let api = client::Api::new(&base, &enrolled.token)?;
+    if let Some(c) = api.pull(0, 1).await?.changes.first() {
+        key.open(&crypto::row_aad(&c.table, &c.row_id, c.schema), &c.nonce, &c.ciphertext)
+            .map_err(|_| {
+                AppError::Validation(
+                    "That pairing phrase doesn't match the data on this server. Copy it again from your first device."
+                        .into(),
+                )
+            })?;
+    }
+    enable(pool).await?;
+    Ok(Credentials {
+        token: enrolled.token,
+        key,
+    })
 }
 
 /// Turns sync off on this device. Local data stays; the queue is cleared,
@@ -200,6 +282,9 @@ pub fn check_table(table: &str) -> AppResult<()> {
         Err(AppError::Validation(format!("Unknown table {table}")))
     }
 }
+
+#[cfg(test)]
+mod two_devices;
 
 #[cfg(test)]
 mod tests {

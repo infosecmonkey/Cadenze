@@ -555,3 +555,14 @@ Two questions from Phase 1 got no answer, so I used the safer default for each. 
 - **It runs as a fixed `cadenze-sync` system user rather than systemd's DynamicUser,** so management commands run as that user (`sudo -u cadenze-sync ...`) and never leave root-owned database files behind.
 - **No file garbage collection:** the server can't see which files rows refer to, so it keeps them all.
 
+## Sync engine (2026-12-24)
+
+- **What:** phase 3 of `docs/design/sync.md`. `src/sync/` now has `crypto`, `client` and `engine`, plus `set_up` and `join`. There are no screens yet, so nobody can turn sync on.
+- **New dependencies:**
+  - `chacha20poly1305`: RustCrypto's XChaCha20-Poly1305, as named in the approved design.
+  - `sha2`, `base64` and `getrandom`: already in the dependency tree through other crates, now used directly.
+  - The `cadenze-sync` server crate, as a dev-dependency only, so tests sync real databases through the real server.
+- **Pairing phrase:** base32 with a checksum, rather than 24 words. No word list to ship, and it's pasted more often than typed.
+- **Clash rule:** the lower UUID keeps a unique key, and only the device that made the losing row changes it. Every device converges without a central decision, and nobody else's row is ever renumbered on them.
+- **Held rows** (`sync_held`, migration 0016): rows that can't be applied yet wait and are retried each round, instead of stopping sync.
+

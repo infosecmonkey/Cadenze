@@ -23,6 +23,7 @@ Primary user: one SE running many meetings across many customers. Data lives loc
 | PDF | Typst (`typst` crate) rendering from a template | Fallback: HTML template printed via the webview |
 | Email | `lettre` (SMTP) plus an "Open in mail client" option that saves the PDF and opens a draft | |
 | CSV | `csv` crate with `serde` | |
+| Sync (optional) | `chacha20poly1305` for end-to-end encryption; `reqwest` to the `cadenze-sync` server in `sync-server/` (axum + SQLite) | See `docs/design/sync.md` |
 | Tests | `cargo test` for Rust, Vitest for frontend, Playwright for a few end-to-end flows | |
 
 ## 3. Data model
