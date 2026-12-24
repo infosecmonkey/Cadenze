@@ -209,7 +209,7 @@
       <div class="why-grid">
         <div class="why">
           <h3>Local first</h3>
-          <p>One database on your computer. Works fully offline; only the optional cloud AI summaries and SMTP use the network.</p>
+          <p>One database on your computer. Works fully offline; only optional features use the network: cloud AI summaries, SMTP, and sync with your own server.</p>
         </div>
         <div class="why">
           <h3>Keys in the keychain</h3>
@@ -299,7 +299,7 @@
       </details>
       <details>
         <summary>Where is my data stored?</summary>
-        <p>In a local database on your computer, with recordings and PDFs next to it. There's no Cadenze account or server. API keys and mail passwords are kept in your system keychain. See <a href="manual/privacy.html">Privacy and data</a>.</p>
+        <p>In a local database on your computer, with recordings and PDFs next to it. There's no Cadenze account and no Cadenze server. If you sync between your own computers, it goes through a server you run yourself, encrypted before it leaves. API keys, mail passwords and sync keys are kept in your system keychain. See <a href="manual/privacy.html">Privacy and data</a>.</p>
       </details>
       <details>
         <summary>Does it send my meetings to an AI?</summary>
@@ -316,6 +316,10 @@
       <details>
         <summary>How do I send the minutes?</summary>
         <p>Generate the PDF on the Minutes page, then send it as an Outlook draft with everything filled in, or directly over SMTP. Each send is logged per person, so you can resend to anyone who missed it.</p>
+      </details>
+      <details>
+        <summary>Can I use it on more than one computer?</summary>
+        <p>Yes, with optional sync between your own computers through a small server you run yourself, reached over your private Tailscale network. Everything is encrypted on your computer before it leaves, and the server can't read it. Recordings stay where they were made. See <a href="manual/sync.html">Sync between your Macs</a>.</p>
       </details>
       <details>
         <summary>Can I share a customer with a colleague?</summary>
