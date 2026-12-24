@@ -32,6 +32,7 @@ pub async fn open(path: &Path) -> AppResult<SqlitePool> {
         .connect_with(options)
         .await?;
     MIGRATOR.run(&pool).await?;
+    crate::sync::recover(&pool).await?;
     Ok(pool)
 }
 
@@ -84,7 +85,8 @@ mod tests {
     async fn tables(pool: &SqlitePool) -> Vec<String> {
         sqlx::query_scalar(
             "SELECT name FROM sqlite_master WHERE type = 'table'
-             AND name NOT LIKE 'sqlite_%' AND name <> '_sqlx_migrations' ORDER BY name",
+             AND name NOT LIKE 'sqlite_%' AND name <> '_sqlx_migrations'
+             AND name NOT IN ('sync_state', 'sync_outbox') ORDER BY name",
         )
         .fetch_all(pool)
         .await

@@ -1,6 +1,6 @@
 # Design: sync between your own machines
 
-Status: **draft for review**, nothing built yet. Written 2026-12-24.
+Status: **approved 2026-12-24; phase 1 built** (groundwork inside the app, off by default). Written 2026-12-24.
 
 ## 1. Goal
 
@@ -60,7 +60,7 @@ If a public path is ever needed (for a device that can't run Tailscale), use **f
 | Minutes report records and send history | Yes | So "resend to who missed it" works from any device |
 | Minutes PDFs | Yes, as files | Small. Downloaded right away |
 | Transcripts and AI summaries | Yes | They're columns on the meeting |
-| Recordings (Opus audio) | Optional, off by default | Large. Uploaded on Wi-Fi. Downloaded when opened |
+| Recordings (Opus audio) | **No** (decided 2026-12-24) | Each stays on the device that recorded it. The transcript syncs, so the meeting's text is complete everywhere |
 | Settings (`settings.json`) | No, for version 1 | Per device. Possibly "Your company" and email templates later |
 | API keys, SMTP password (keychain) | **Never** | |
 | Whisper models, backups, backup folders | No | Per device |
@@ -135,8 +135,8 @@ So every device ends up with the same keys, and only the device that created a t
   - `PUT /v1/blobs/<sha256>`, which is idempotent: an existing blob returns 200 straight away.
   - `GET /v1/blobs/<sha256>`
 - Rows refer to files by relative path, as now. Each synced row that has a file also carries the file's hash, so the device knows what to fetch.
-- **Upload:** files go up after their row. A row whose file hasn't arrived yet shows "Downloading…" for PDFs, or "Recording on <device>; download" for audio.
-- **Recordings:** a setting chooses never, on Wi-Fi only, or always. If recordings don't sync, the transcript still does, so the meeting's text is complete everywhere.
+- **Upload:** files go up after their row. A minutes PDF that hasn't arrived yet shows "Downloading…".
+- **Recordings don't sync** (decided 2026-12-24). Other devices show "Recorded on <device>" where the audio would be; the transcript and summary are there as usual.
 
 ## 8. Encryption
 
@@ -208,7 +208,7 @@ None of this changes the version 1 wire format beyond adding fields, so version 
 ## 13. Risks and open questions
 
 1. **Where customer data may live.** ~~Open~~ **Settled for the first user:** their data may live on their own server, and every device they plan to use is already on their tailnet. Anyone else running this should check their employer's data-handling policy before syncing work meetings to a personal server, and whether a work laptop may join a personal tailnet.
-2. **Recordings:** sync them, or keep them on the device that recorded them? The default here is not to sync them.
+2. **Recordings:** ~~Open~~ **Decided 2026-12-24: transcripts only, no recordings.**
 3. **Settings:** should "Your company", the minutes email templates and the AI provider choice (not the keys) sync? The suggestion is to add a small synced settings subset in version 1.1.
 4. **Updates across devices:** devices on different Cadenze versions sync only while their schema matches or is older. A device that's behind is asked to update. In practice the in-app updater keeps them close.
 5. **Clock skew beyond NTP:** covered by the monotonic `updated_at` rule. A hybrid logical clock is the fallback if it's ever a problem.
@@ -222,7 +222,7 @@ None of this changes the version 1 wire format beyond adding fields, so version 
 | 2 | `cadenze-sync` server: enrol, changes, blobs, CLI, systemd and Tailscale setup notes, tests | 1–2 sessions |
 | 3 | Client sync engine: push, pull, apply with merge, task re-key rule, pending queue, encryption, pairing | 2 sessions |
 | 4 | Settings → Sync screens, status indicator, first-run and join-with-existing-data review, "in progress on another device" | 1 session |
-| 5 | Files: PDFs, then optional recordings | 1 session |
+| 5 | Files: minutes PDFs (recordings don't sync) | 1 session |
 | 6 | Hardening: two-device end-to-end tests (two app instances with an in-process server), offline and retry, a revoked device, schema mismatch | 1 session |
 
 Each phase ships behind the Sync setting, which stays off by default, so releases can continue while sync is built.
@@ -232,7 +232,20 @@ Each phase ships behind the Sync setting, which stays off by default, so release
 - A test that runs the server in-process with two client databases syncing through it, including both offline at once, creating colliding task keys, then syncing.
 - Playwright for the setup and join screens.
 
-## 15. Decisions to record when this is approved
+## 15. Phase 1 as built
+
+- **Migration 0015:** `sync_state` (one row: device ID, on/off, `applying`, cursor) and `sync_outbox` (table, row ID, version).
+- **Three triggers per data table:**
+  - `<table>_sync_insert` and `<table>_sync_update` queue the row while sync is on.
+  - `<table>_stamp` moves `updated_at` to `max(now, old + 1 ms)` whenever an update would leave it the same or earlier.
+  - All three are skipped while `applying = 1`. That flag is only ever set inside the transaction that applies another device's rows (`sync::begin_applying` / `finish_applying`), so other connections never see it. `db::open` clears a stuck flag.
+- **`src/rows.rs`:** the table list and the code that reads and writes whole rows as JSON, shared by bundles and sync. Tests fail if a table is added without being listed or without its triggers.
+- **`src/sync.rs`:** `state`, `enable` (queues every existing row), `disable`, `pending` (parents before children), `acknowledge` (keeps rows changed again meanwhile), and the applying guard. No UI and no network yet.
+- **For later phases:**
+  - Restoring a backup replaces `sync_state` and `sync_outbox` along with the data. Phase 4 should treat a restore on a synced device like joining with existing data.
+  - A future migration that rewrites rows will stamp them, and queue them if sync is on, unless it sets `applying` around the rewrite.
+
+## 16. Decisions to record when this is approved
 
 - Local-first sync, not a hosted database.
 - Tailscale-only server, not knockd. fwknop if a public path is ever needed.

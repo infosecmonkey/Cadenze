@@ -16,7 +16,7 @@ use std::io::{Read, Write};
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value};
+use serde_json::Value;
 use sqlx::{AssertSqlSafe, SqliteConnection, SqlitePool};
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipArchive, ZipWriter};
@@ -25,36 +25,13 @@ use crate::backup::zip_error;
 use crate::db;
 use crate::domain::task;
 use crate::error::{AppError, AppResult};
+use crate::rows::{self, IN_IDS, Row, TABLES, columns, fetch};
 use crate::settings::Settings;
 
 pub const FORMAT: &str = "cadenze";
 /// Bundles FortiMeeting wrote (`.fmeet` files); still imported.
 pub const LEGACY_FORMAT: &str = "fmeet";
 pub const FORMAT_VERSION: i64 = 1;
-
-/// Every exported table, parents before children (insert order).
-const TABLES: [&str; 20] = [
-    "customer",
-    "contact",
-    "team",
-    "team_member",
-    "meeting_series",
-    "series_contact",
-    "series_distribution",
-    "meeting",
-    "roll_call",
-    "task",
-    "task_assignee",
-    "task_team",
-    "task_update",
-    "note",
-    "decision",
-    "decision_contact",
-    "decision_task",
-    "minutes_report",
-    "distribution",
-    "action_item_send",
-];
 
 /// Link tables that allow one live row per pair: a second live link for the
 /// same pair (from another machine, with another id) is skipped.
@@ -70,8 +47,6 @@ fn natural_key(table: &str) -> Option<[&'static str; 2]> {
         _ => return None,
     })
 }
-
-type Row = Map<String, Value>;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Manifest {
@@ -104,46 +79,9 @@ fn s(v: &Value) -> &str {
     v.as_str().unwrap_or("")
 }
 
-async fn columns(conn: &mut SqliteConnection, table: &str) -> AppResult<Vec<String>> {
-    Ok(
-        sqlx::query_scalar("SELECT name FROM pragma_table_info(?) ORDER BY cid")
-            .bind(table)
-            .fetch_all(&mut *conn)
-            .await?,
-    )
-}
-
-/// Rows of `table` matching `cond` (which may use `?1` bound to `ids` as a
-/// JSON array), as JSON objects with every column.
-async fn fetch(
-    conn: &mut SqliteConnection,
-    table: &str,
-    cond: &str,
-    ids: &[String],
-) -> AppResult<Vec<Row>> {
-    let cols = columns(conn, table).await?;
-    let obj = cols
-        .iter()
-        .map(|c| format!("'{c}', \"{c}\""))
-        .collect::<Vec<_>>()
-        .join(", ");
-    let json: Vec<String> = sqlx::query_scalar(AssertSqlSafe(format!(
-        "SELECT json_object({obj}) FROM {table} WHERE {cond} ORDER BY created_at, id"
-    )))
-    .bind(serde_json::to_string(ids).expect("serializable"))
-    .fetch_all(&mut *conn)
-    .await?;
-    Ok(json
-        .into_iter()
-        .map(|j| serde_json::from_str::<Row>(&j).expect("sqlite json_object"))
-        .collect())
-}
-
 fn ids_of(rows: &[Row]) -> Vec<String> {
     rows.iter().map(|r| s(&r["id"]).to_string()).collect()
 }
-
-const IN_IDS: &str = "IN (SELECT value FROM json_each(?1))";
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct ExportSummary {
@@ -827,25 +765,6 @@ pub struct ImportResult {
     pub backup: Option<String>,
 }
 
-fn bind_all<'q>(
-    mut q: sqlx::query::Query<'q, sqlx::Sqlite, sqlx::sqlite::SqliteArguments>,
-    values: &[&Value],
-) -> sqlx::query::Query<'q, sqlx::Sqlite, sqlx::sqlite::SqliteArguments> {
-    for v in values {
-        q = match v {
-            Value::Null => q.bind(None::<String>),
-            Value::Bool(b) => q.bind(i64::from(*b)),
-            Value::Number(n) => match n.as_i64() {
-                Some(i) => q.bind(i),
-                None => q.bind(n.as_f64()),
-            },
-            Value::String(s) => q.bind(s.clone()),
-            other => q.bind(other.to_string()),
-        };
-    }
-    q
-}
-
 pub async fn apply(
     pool: &SqlitePool,
     profile: &Path,
@@ -905,44 +824,12 @@ pub async fn apply(
         .await?;
     for op in &ops {
         match op {
-            Op::Insert(table, r) => {
-                let cols: Vec<&String> = r.keys().collect();
-                let marks = vec!["?"; cols.len()].join(", ");
-                let names = cols
-                    .iter()
-                    .map(|c| format!("\"{c}\""))
-                    .collect::<Vec<_>>()
-                    .join(", ");
-                let values: Vec<&Value> = r.values().collect();
-                bind_all(
-                    sqlx::query(AssertSqlSafe(format!(
-                        "INSERT INTO {table} ({names}) VALUES ({marks})"
-                    ))),
-                    &values,
-                )
-                .execute(&mut *tx)
+            Op::Insert(table, r) => rows::insert(&mut tx, table, r)
                 .await
-                .map_err(|e| import_error(table, r, e))?;
-            }
-            Op::Update(table, r) => {
-                let cols: Vec<&String> = r.keys().filter(|k| *k != "id").collect();
-                let sets = cols
-                    .iter()
-                    .map(|c| format!("\"{c}\" = ?"))
-                    .collect::<Vec<_>>()
-                    .join(", ");
-                let mut values: Vec<&Value> = cols.iter().map(|c| &r[*c]).collect();
-                values.push(&r["id"]);
-                bind_all(
-                    sqlx::query(AssertSqlSafe(format!(
-                        "UPDATE {table} SET {sets} WHERE id = ?"
-                    ))),
-                    &values,
-                )
-                .execute(&mut *tx)
+                .map_err(|e| import_error(table, r, e))?,
+            Op::Update(table, r) => rows::update(&mut tx, table, r)
                 .await
-                .map_err(|e| import_error(table, r, e))?;
-            }
+                .map_err(|e| import_error(table, r, e))?,
         }
     }
     tx.commit().await?;

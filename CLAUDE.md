@@ -216,7 +216,7 @@ Signed and notarized macOS build, Windows and Linux builds, first-run onboarding
 
 - Run `cargo fmt`, `cargo clippy -- -D warnings`, and the frontend lint before calling a step done.
 - Keep Tauri commands thin; business logic lives in plain Rust modules with unit tests.
-- Write a migration and a test for every new table.
+- Write a migration and a test for every new table. Add it to `rows::TABLES` and give it the three sync triggers (`_sync_insert`, `_sync_update`, `_stamp`, as in `0015_sync.sql`); tests fail otherwise.
 - Use realistic but fake sample data (no real customer names) in fixtures.
 - Do not add a network dependency to core features. The app must work fully offline except optional cloud AI and SMTP.
 - Ask before adding a major dependency not listed in section 2.

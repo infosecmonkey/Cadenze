@@ -13,9 +13,11 @@ pub mod legacy;
 pub mod macwhisper;
 pub mod media;
 pub mod report;
+pub mod rows;
 pub mod sample;
 pub mod settings;
 pub mod speakers;
+pub mod sync;
 pub mod transcribe;
 pub mod util;
 

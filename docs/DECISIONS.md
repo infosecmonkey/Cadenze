@@ -539,3 +539,11 @@ Two questions from Phase 1 got no answer, so I used the safer default for each. 
 - **Downloads** link to `releases/latest` rather than a file, because file names carry the version; the page names the file to pick for each system.
 - **No tracking and no network requests:** no web fonts, analytics or CDN, and no inline scripts or styles, so a strict Content-Security-Policy works. The hero shows an HTML mockup of the meeting screen with fictional names rather than a screenshot of real data.
 
+## Sync groundwork (2026-12-24)
+
+- **What:** phase 1 of `docs/design/sync.md`. Migration 0015 adds `sync_state`, `sync_outbox` and three triggers on every data table; `src/sync.rs` turns sync on and off, lists queued rows and acknowledges them; `src/rows.rs` holds the row code that bundles and sync share. Sync stays off and there is no UI yet.
+- **Triggers, not domain code:** every write path (commands, CSV and bundle imports, merges, sample data) is covered without remembering to call anything.
+- **`updated_at` never goes backwards:** an update that would leave it equal or earlier is stamped `max(now, previous + 1 ms)`, so "newer wins" holds even with a clock that steps back. Side effect: a bundle import that takes an older row ("Take theirs") now stamps it as changed at import time, which is right for sync: the import is a new decision on this device.
+- **Recordings don't sync**, only transcripts. Each recording stays on the device that made it.
+- **Rule for new tables:** add them to `rows::TABLES` and give them the sync triggers in their migration; tests fail otherwise.
+
