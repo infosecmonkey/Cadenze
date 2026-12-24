@@ -17,6 +17,29 @@ internet ───────────────► nothing (the firewall 
 
 You need Tailscale already running on the server, and SSH access.
 
+### The quick way: the install script
+
+```sh
+curl -fsSLO https://raw.githubusercontent.com/infosecmonkey/Cadenze/main/sync-server/deploy/install.sh
+less install.sh                     # read it first
+sudo bash install.sh --firewall     # leave off --firewall to skip ufw
+```
+
+It does steps 1 to 4 below:
+- installs build tools, plus Rust in `/opt/cadenze-sync` (not system-wide)
+- builds the server and installs the service
+- checks the service answers
+- runs `tailscale serve`
+- with `--firewall`, sets up ufw
+
+At the end it prints the server address to enter in Cadenze. Run it again any time to update to the latest code.
+
+Other options:
+- `--ssh-tailscale-only`: with `--firewall`, closes public SSH. Use it only once you can already SSH over Tailscale.
+- `--ref <tag>`: builds a specific version.
+
+### Or by hand
+
 ### 1. Build it
 
 On the server:
