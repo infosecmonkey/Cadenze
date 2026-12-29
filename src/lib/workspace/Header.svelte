@@ -11,10 +11,12 @@
 
   interface Props {
     w: WorkspaceState;
+    chatOpen: boolean;
+    onchat: () => void;
     onedit: () => void;
     ondelete: () => void;
   }
-  let { w, onedit, ondelete }: Props = $props();
+  let { w, chatOpen, onchat, onedit, ondelete }: Props = $props();
 
   let now = $state(Date.now());
   const tick = setInterval(() => (now = Date.now()), 1000);
@@ -165,6 +167,9 @@
         title={w.ws!.series.one_off ? 'Who is in this meeting and who gets the minutes' : 'Who is in this series and who gets the minutes'}
       >
         <Icon name="contacts" size={15} /> People
+      </button>
+      <button class="btn py-2 {chatOpen ? 'border-accent/40 bg-accent-soft' : ''}" onclick={onchat} aria-pressed={chatOpen} title="Search tasks, notes, decisions and transcripts (/)">
+        <Icon name="search" size={15} /> Chat
       </button>
       <button class="btn btn-ghost btn-icon" aria-label="Edit meeting" title="Edit meeting" onclick={onedit}><Icon name="pencil" /></button>
       <button class="btn btn-ghost btn-icon text-danger" aria-label="Delete meeting" title="Delete meeting" onclick={ondelete}><Icon name="trash" /></button>

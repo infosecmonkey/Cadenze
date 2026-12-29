@@ -1,9 +1,10 @@
 <script lang="ts">
-  import { onDestroy, onMount } from 'svelte';
+  import { onDestroy, onMount, tick } from 'svelte';
   import { api } from '../api';
   import { Autosave } from '../autosave.svelte';
   import Icon from '../components/Icon.svelte';
-  import { toast } from '../state.svelte';
+  import { nav, toast } from '../state.svelte';
+  import { transcriptOffset } from '../search';
   import { formatDateTime } from '../format';
   import { errorMessage, type FluidVoiceRecording, type Job, type Meeting, type TranscriptionEngine, type Voice, type VoiceSample, type WhisperModel } from '../types';
 
@@ -116,7 +117,27 @@
     if (wasRunning && j?.state === 'Failed') toast.error(j.message ?? 'Transcription failed');
   }
 
+  let area: HTMLTextAreaElement | undefined = $state();
+
+  // Opened from a search result: put the cursor on that passage.
+  async function showPending() {
+    const p = nav.pendingTranscript;
+    nav.pendingTranscript = null;
+    if (!p || !text) return;
+    await tick();
+    if (!area) return;
+    const start = transcriptOffset(text, p.at, p.term);
+    const end = text.indexOf('\n', start);
+    area.scrollIntoView({ block: 'center' });
+    area.focus({ preventScroll: true });
+    area.setSelectionRange(start, end < 0 ? text.length : end);
+    const lineHeight = parseFloat(getComputedStyle(area).lineHeight) || 20;
+    const line = text.slice(0, start).split('\n').length - 1;
+    area.scrollTop = Math.max(0, line * lineHeight - area.clientHeight / 3);
+  }
+
   onMount(() => {
+    void showPending();
     void refresh();
     void loadVoices();
     // Poll only while something is in progress.
@@ -341,6 +362,7 @@
   {/if}
 
   <textarea
+    bind:this={area}
     class="input min-h-40 resize-y font-mono text-[13px]"
     aria-label="Transcript"
     bind:value={text}

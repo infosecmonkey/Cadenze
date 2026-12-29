@@ -588,3 +588,12 @@ Two questions from Phase 1 got no answer, so I used the safer default for each. 
 - **Server blobs aren't garbage-collected.** The server can't know which files are still needed, and the volume is tiny. Deleting minutes by mistake would be far worse than keeping a few megabytes.
 - **Settings don't sync** in this first version.
 
+
+## Search inside meetings (2026-12-29)
+
+- **What:** phase 1 of `docs/design/meeting-chat.md`: a Chat panel in the meeting that searches tasks, updates, notes, decisions, AI summaries and transcripts. Asking a model comes in phase 2.
+- **SQLite FTS5**, already compiled into the bundled SQLite, so there's no new dependency. The index (`search_doc`, `search_fts`, `search_dirty`) is local derived data: not synced, not in `rows::TABLES`, and excluded from the table checks.
+- **Triggers index each row's own text.** Whether its meeting, task, series or customer is still live is checked at search time, so deleting a meeting or merging a task needs no extra index work.
+- **Transcripts are chunked in Rust, lazily.** A trigger marks the meeting in `search_dirty`, and each search re-chunks the marked ones first. Chunks are about 60 seconds or 150 words, with the `[mm:ss]` stamp kept as a time and left out of the text.
+- **Typed text is never passed through as FTS5 syntax.** Each word becomes a quoted prefix. If no passage has every word, the search falls back to any word, and the panel says so.
+- **Ranking is plain BM25,** then newer meeting first. The design's recency boost was left out until it's shown to matter.

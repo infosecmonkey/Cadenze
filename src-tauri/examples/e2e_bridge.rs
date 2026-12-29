@@ -164,6 +164,14 @@ async fn dispatch(pool: &SqlitePool, profile: &Path, cmd: &str, a: &Value) -> Ap
                 m.audio_path.as_deref(),
             ))
         }
+        "search" => ok(cadenze_lib::search::search(
+            p,
+            &s("query")?,
+            &arg(a, "scope")?,
+            &arg::<Vec<String>>(a, "kinds")?,
+            cadenze_lib::search::LIMIT,
+        )
+        .await?),
         "generate_report" => ok(report::generate(p, profile, &s("meetingId")?).await?),
         // Nothing to open in a headless test run.
         "open_report" | "reveal_report" => ok(()),

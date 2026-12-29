@@ -43,6 +43,7 @@ export const SHORTCUTS: ShortcutGroup[] = [
       { keys: ['Shift', 'E'], label: 'Expand or collapse every item' },
       { keys: ['Enter'], label: 'Edit the selected item, right under it' },
       { keys: ['R'], label: 'Show or hide roll call' },
+      { keys: ['/'], label: 'Chat: search tasks, notes, decisions and transcripts (Esc closes it, ↓ moves to the results)' },
       { keys: ['Esc'], label: 'Save and close the editor (Done), back to the list; or leave the entry bar' },
       { keys: ['Esc'], label: 'In the list: collapse the open card' },
       { keys: [MOD, 'Enter'], label: 'In an editor: save and close (Done)' },

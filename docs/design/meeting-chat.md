@@ -1,6 +1,6 @@
 # Design: search and ask, inside a meeting
 
-Status: **draft, 2026-12-29**, for review before building.
+Status: **phase 1 (search) built, 2026-12-29.** Phase 2 (ask) next.
 
 ## 1. Goal
 

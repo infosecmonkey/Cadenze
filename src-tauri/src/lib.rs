@@ -15,6 +15,7 @@ pub mod media;
 pub mod report;
 pub mod rows;
 pub mod sample;
+pub mod search;
 pub mod settings;
 pub mod speakers;
 pub mod sync;
@@ -199,6 +200,7 @@ pub fn run() {
             commands::list_backups,
             commands::backup_now,
             commands::recording_here,
+            commands::search,
             commands::sync_status,
             commands::sync_set_up,
             commands::sync_join,

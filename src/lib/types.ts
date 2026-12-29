@@ -778,3 +778,36 @@ export interface HeldRow {
   label: string | null;
 }
 
+
+// Search inside meetings (docs/design/meeting-chat.md).
+export type SearchKind = 'task' | 'update' | 'note' | 'decision' | 'summary' | 'transcript';
+export type SearchScopeKind = 'meeting' | 'series' | 'customer' | 'all';
+export interface SearchScope {
+  kind: SearchScopeKind;
+  id?: string | null;
+}
+export interface SearchHit {
+  kind: SearchKind;
+  row_id: string;
+  meeting_id: string | null;
+  meeting_title: string | null;
+  meeting_at: string | null;
+  task_id: string | null;
+  task_key: string | null;
+  task_title: string | null;
+  series_id: string;
+  series_name: string;
+  one_off: boolean;
+  customer_id: string;
+  customer_name: string;
+  /** A transcript passage's start, in seconds. */
+  at_s: number | null;
+  /** Matching words between \u0001 and \u0002. */
+  snippet: string;
+}
+export interface SearchResults {
+  hits: SearchHit[];
+  /** No passage had every word; these have some of them. */
+  loose: boolean;
+  untranscribed: { meeting_id: string; title: string; scheduled_at: string }[];
+}

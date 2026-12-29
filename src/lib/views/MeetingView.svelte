@@ -14,6 +14,7 @@
   import Feed from '../workspace/Feed.svelte';
   import FilterBar from '../workspace/FilterBar.svelte';
   import MergeDialog from '../workspace/MergeDialog.svelte';
+  import ChatPanel from '../workspace/ChatPanel.svelte';
   import Header from '../workspace/Header.svelte';
   import QuickEntry from '../workspace/QuickEntry.svelte';
   import RollCall from '../workspace/RollCall.svelte';
@@ -26,12 +27,25 @@
   let editing = $state(false);
   let deleting = $state(false);
   let csvOpen = $state(false);
+  let chatOpen = $state(false);
+
+  async function closeChat() {
+    chatOpen = false;
+    await tick();
+    document.querySelector<HTMLElement>('[aria-label="Meeting feed"]')?.focus();
+  }
 
   onMount(async () => {
     await w.load();
     // Arrived from a task key link: show that task.
     if (nav.pendingTask && w.task(nav.pendingTask)) w.showTask(nav.pendingTask);
     nav.pendingTask = null;
+    // Arrived from a search result: show that note or decision.
+    if (nav.pendingItem) {
+      w.selectedKey = nav.pendingItem;
+      w.setExpanded(nav.pendingItem, true);
+    }
+    nav.pendingItem = null;
     // Start with the keyboard in the feed, wherever focus was when the meeting
     // was opened (palette, sidebar), so J / K / Enter work right away.
     await tick();
@@ -71,6 +85,12 @@
       return;
     }
     if (!isPlainShortcut(e)) return;
+    if (e.key === '/') {
+      e.preventDefault();
+      if (chatOpen) document.querySelector<HTMLElement>('[aria-label="Search meetings"]')?.focus();
+      chatOpen = true;
+      return;
+    }
     const k = e.key.toLowerCase();
     if (k === 'e') {
       e.preventDefault();
@@ -109,6 +129,7 @@
       ...(running
         ? [{ id: 'ws-record', group: 'Meeting', label: w.isRecording ? 'Stop recording' : 'Start recording', run: () => void w.toggleRecording() }]
         : []),
+      { id: 'ws-chat', group: 'Meeting', label: 'Chat: search this meeting, the series or the customer', hint: '/', run: () => (chatOpen = true) },
       { id: 'ws-task', group: 'Meeting', label: 'New task', hint: 'T', run: () => w.focusEntry('task') },
       { id: 'ws-note', group: 'Meeting', label: 'New note', hint: 'N', run: () => w.focusEntry('note') },
       { id: 'ws-decision', group: 'Meeting', label: 'New decision', hint: 'D', run: () => w.focusEntry('decision') },
@@ -162,17 +183,22 @@
 
 {#if w.ws}
   <div class="flex h-full flex-col">
-    <Header {w} onedit={() => (editing = true)} ondelete={() => (deleting = true)} />
+    <Header {w} {chatOpen} onchat={() => (chatOpen ? void closeChat() : (chatOpen = true))} onedit={() => (editing = true)} ondelete={() => (deleting = true)} />
     {#if w.rollCallOpen}
       <RollCall {w} />
     {/if}
     <FilterBar {w} />
     <div class="flex min-h-0 flex-1">
-      <div class="min-w-0 flex-1 overflow-y-auto">
-        <Feed {w} />
+      <div class="flex min-w-0 flex-1 flex-col">
+        <div class="min-h-0 flex-1 overflow-y-auto">
+          <Feed {w} />
+        </div>
+        <QuickEntry {w} />
       </div>
+      {#if chatOpen}
+        <ChatPanel {w} onclose={closeChat} />
+      {/if}
     </div>
-    <QuickEntry {w} />
   </div>
 
   <MeetingForm

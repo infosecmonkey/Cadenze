@@ -88,7 +88,7 @@ pub fn label_from(name: &str) -> Option<String> {
 }
 
 /// `[01:05] ` or `[1:02:03] ` as seconds.
-fn seconds(stamp: &str) -> Option<f64> {
+pub(crate) fn seconds(stamp: &str) -> Option<f64> {
     let inner = stamp.trim().strip_prefix('[')?.strip_suffix(']')?;
     inner.split(':').try_fold(0.0, |total, part| {
         Some(total * 60.0 + part.parse::<u32>().ok()? as f64)

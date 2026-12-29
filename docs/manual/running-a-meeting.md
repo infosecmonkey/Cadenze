@@ -31,6 +31,26 @@ The entry bar at the bottom is the fastest way to capture things while people ta
 
 **Enter** saves. **Shift+Enter** saves and opens the full editor. See [Tasks, notes and decisions](tasks-notes-decisions.md) for what each holds.
 
+## Chat: search earlier meetings
+
+**Chat** in the header (or **/**) opens a panel on the right. Type a word or two to search this meeting and earlier ones:
+
+- tasks and their updates
+- notes and decisions
+- AI summaries
+- transcripts
+
+Results appear as you type, grouped by meeting, newest first, with the matching words highlighted. Words match their start, so *device* also finds *devices*. Task keys like *ACME-0042* and numbers like *340* work too.
+
+- **Where to look:** this meeting, this series (the default), the whole customer, or all customers. A one-off meeting starts with the customer.
+- **Filters:** Tasks, Notes, Decisions, Summaries, Transcripts. With none picked, everything is searched.
+- **Opening a result:** click it, or press **↓** from the box and then **Enter**. A transcript result opens the Minutes page with the cursor on that line.
+- If no passage has every word you typed, the panel says so and shows the passages with some of them.
+- Transcripts are searchable once they're saved. A meeting that was recorded but not transcribed yet is listed under the results, so you can transcribe it.
+- **Esc** closes the panel.
+
+The search index stays on this Mac and is built from your data, including what arrives through sync. Nothing is sent anywhere.
+
 ## Record
 
 **Record** in the header records the meeting while it runs. The first time in a series, Cadenze reminds you to tell everyone they're being recorded (some places require everyone's consent). See [Recording and transcripts](recording-and-transcripts.md).

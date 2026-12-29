@@ -20,6 +20,10 @@ class AppNav {
   route = $state<Route>({ kind: 'home' });
   /** A task to select once the meeting being opened has loaded (from a task key link). */
   pendingTask = $state<string | null>(null);
+  /** A feed item (`note:id`, `decision:id`) to select once its meeting has loaded (from search). */
+  pendingItem = $state<string | null>(null);
+  /** Where to put the cursor once the transcript opens (from search): a time, or else a word. */
+  pendingTranscript = $state<{ at: number | null; term: string | null } | null>(null);
   /** Bumped when a meeting was stopped from outside its page (the idle guard). */
   externalStop = $state(0);
   customers = $state<NavCustomer[]>([]);

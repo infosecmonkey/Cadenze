@@ -511,6 +511,16 @@ pub async fn recording_here(state: S<'_>, meeting_id: String) -> AppResult<bool>
 }
 
 #[tauri::command]
+pub async fn search(
+    state: S<'_>,
+    query: String,
+    scope: crate::search::Scope,
+    kinds: Vec<String>,
+) -> AppResult<crate::search::Results> {
+    crate::search::search(&state.pool, &query, &scope, &kinds, crate::search::LIMIT).await
+}
+
+#[tauri::command]
 pub async fn generate_report(state: S<'_>, meeting_id: String) -> AppResult<ReportView> {
     report::generate(&state.pool, &state.profile_dir, &meeting_id).await
 }
