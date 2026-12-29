@@ -4,10 +4,14 @@ import type { Team } from './types';
 /** Your company (Settings → Your company), which names the Internal side. */
 class Company {
   name = $state('');
+  /** Settings → Tasks: the time a new due date gets. */
+  defaultDueTime = $state('09:00');
 
   async load() {
     try {
-      this.name = (await api.getSettings()).company_name ?? '';
+      const s = await api.getSettings();
+      this.name = s.company_name ?? '';
+      this.defaultDueTime = s.tasks?.default_due_time || '09:00';
     } catch {
       // Settings unreadable: the side is just called "Internal".
     }

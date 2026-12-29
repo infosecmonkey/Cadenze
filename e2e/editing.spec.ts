@@ -161,3 +161,68 @@ test('a meeting left running asks "Still in the meeting?", then stops when it we
   // The open page shows it stopped, ready to resume.
   await expect(page.getByRole('button', { name: 'Resume' })).toBeVisible();
 });
+
+test('a due date gets the default time from Settings, and the time can be changed', async ({ page }) => {
+  await resetSettings({ tasks: { default_due_time: '08:30' } });
+  const s = await seedSeries('Due Times');
+  const m = await meeting(s.series.id, '2026-10-29T14:00:00.000Z', 'Due sync');
+  await invoke('create_task', { meetingId: m.id, input: { title: 'Ship the configs' } });
+  await page.goto('/');
+  await open(page, `${s.seriesName} Meetings 2026-10-29`);
+
+  await page.keyboard.press('j');
+  await page.keyboard.press('Enter');
+  const time = page.getByLabel('Due time');
+  await expect(time).toBeDisabled();
+  await page.getByLabel('Due', { exact: true }).fill('2099-03-04');
+  await expect(time).toHaveValue('08:30');
+  await time.fill('14:15');
+  await time.blur();
+  await expect
+    .poll(async () => {
+      const ws = await invoke<{ tasks: { due_date: string | null; due_time: string | null }[] }>('get_workspace', { meetingId: m.id });
+      return [ws.tasks[0]?.due_date, ws.tasks[0]?.due_time];
+    })
+    .toEqual(['2099-03-04', '14:15']);
+  await page.keyboard.press('Escape');
+  await expect(feedItem(page, `${s.shortCode}-0001`)).toContainText(/Due Mar 4, 2099.*2:15\sPM/);
+});
+
+test('next steps: add, tick, edit, and make one a task of its own', async ({ page }) => {
+  const s = await seedSeries('Next Steps');
+  const m = await meeting(s.series.id, '2026-10-29T14:00:00.000Z', 'Steps sync');
+  await invoke('create_task', { meetingId: m.id, input: { title: 'Replace core switches' } });
+  await page.goto('/');
+  await open(page, `${s.seriesName} Meetings 2026-10-29`);
+
+  await page.keyboard.press('j');
+  await page.keyboard.press('Enter');
+  const steps = page.getByTestId('next-steps');
+  const box = steps.getByLabel('Add a next step');
+  await box.fill('Get two quotes');
+  await box.press('Enter');
+  await box.fill('Order the optics');
+  await box.press('Enter');
+  await expect(box).toHaveValue('');
+  await expect(steps).toContainText('Next steps (2 to do)');
+
+  await steps.getByLabel('Done: Get two quotes').check();
+  await expect(steps).toContainText('Next steps (1 to do)');
+
+  await steps.getByRole('button', { name: 'Edit: Order the optics' }).click();
+  await steps.getByLabel('Edit next step').fill('Order the SFP optics');
+  await steps.getByLabel('Edit next step').press('Enter');
+  await expect(steps).toContainText('Order the SFP optics');
+
+  await steps.getByRole('button', { name: 'Make it a task: Order the SFP optics' }).click();
+  await expect(page.getByText(`Made ${s.shortCode}-0002`)).toBeVisible();
+  await expect(steps.getByRole('button', { name: `→ ${s.shortCode}-0002` })).toBeVisible();
+  await expect(steps).toContainText('Next steps (0 to do)');
+  // The new task is in the feed (the first card links to it too, so leave that one out).
+  const created = feedItem(page, `${s.shortCode}-0002`).filter({ hasNotText: 'Replace core switches' });
+  await expect(created).toContainText('Order the SFP optics');
+
+  // Following the link opens the new task.
+  await steps.getByRole('button', { name: `→ ${s.shortCode}-0002` }).click();
+  await expect(feed(page).getByRole('option', { selected: true })).toContainText(`Next step from ${s.shortCode}-0001`);
+});

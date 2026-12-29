@@ -39,6 +39,8 @@ pub struct Item {
     /// Theirs as a member of this team, not by name.
     pub via_team: Option<String>,
     pub latest_update: Option<String>,
+    /// Next steps still to do.
+    pub next_steps: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -111,23 +113,27 @@ fn shorten(text: &str) -> String {
     format!("{}…", cut.trim_end())
 }
 
-fn due_label(date: &str) -> String {
-    chrono::NaiveDate::parse_from_str(date, "%Y-%m-%d")
-        .map(|d| d.format("%b %-d, %Y").to_string())
-        .unwrap_or_else(|_| date.to_string())
-}
-
 fn item(t: &TaskView, supporting: bool) -> Item {
     Item {
         key: t.task.task_key.clone(),
         title: t.task.title.clone(),
         status: minutes::status_label(t.effective_status).into(),
         percent: t.task.percent_complete,
-        due: t.task.due_date.as_deref().map(due_label),
+        due: t
+            .task
+            .due_date
+            .as_deref()
+            .map(|d| minutes::due_label(d, t.task.due_time.as_deref())),
         overdue: t.effective_status == TaskStatus::Delayed && t.task.due_date.is_some(),
         supporting,
         via_team: None,
         latest_update: t.updates.last().map(|u| shorten(&u.body)),
+        next_steps: t
+            .steps
+            .iter()
+            .filter(|s| s.open())
+            .map(|s| shorten(&s.body))
+            .collect(),
     }
 }
 
@@ -137,7 +143,13 @@ fn order(items: &mut [Item], tasks: &[&TaskView]) {
         tasks
             .iter()
             .find(|t| t.task.task_key == key)
-            .and_then(|t| t.task.due_date.clone())
+            .and_then(|t| {
+                let date = t.task.due_date.clone()?;
+                Some(format!(
+                    "{date} {}",
+                    t.task.due_time.as_deref().unwrap_or("24:00")
+                ))
+            })
             .unwrap_or_else(|| "9999".into())
     };
     items.sort_by(|a, b| {
@@ -191,6 +203,9 @@ fn compose(name: &str, items: &[Item], ctx: &Context, note: &str) -> String {
         if let Some(u) = &i.latest_update {
             out.push_str(&format!("  Latest update: {u}\n"));
         }
+        for s in &i.next_steps {
+            out.push_str(&format!("  Next step: {s}\n"));
+        }
     }
     out.push_str("\nPlease reply if anything has changed.\n");
     if !ctx.sender.is_empty() {
@@ -227,7 +242,7 @@ pub async fn preview(
                     || t.updates.iter().any(|u| u.meeting_id == m.id)
             })
             .collect(),
-        Scope::AllOpen => task::open_in_series(pool, &m.series_id, task::today()).await?,
+        Scope::AllOpen => task::open_in_series(pool, &m.series_id, task::local_now()).await?,
     };
     // Nothing left to do on a closed task.
     let tasks: Vec<&TaskView> = tasks
@@ -286,6 +301,91 @@ pub async fn preview(
             .then_with(|| a.name.cmp(&b.name))
     });
     Ok(people)
+}
+
+/// Everyone's action items for one meeting, as a printable sheet.
+#[derive(Debug, Clone, Serialize)]
+pub struct Sheet {
+    pub customer: String,
+    #[serde(skip)]
+    pub short_code: String,
+    pub series: String,
+    pub title: String,
+    pub date: String,
+    pub date_iso: String,
+    /// "From this meeting" or "All open".
+    pub scope: String,
+    pub people: Vec<SheetPerson>,
+    pub generated_at: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct SheetPerson {
+    pub name: String,
+    /// Customer, Partner, or your company for Internal.
+    pub side: String,
+    pub email: String,
+    pub items: Vec<Item>,
+}
+
+pub async fn sheet(
+    pool: &SqlitePool,
+    settings: &Settings,
+    meeting_id: &str,
+    scope: Scope,
+) -> AppResult<Sheet> {
+    let content = minutes::build(pool, meeting_id).await?;
+    let people = preview(pool, settings, meeting_id, scope).await?;
+    Ok(Sheet {
+        customer: content.customer,
+        short_code: content.short_code,
+        series: content.series,
+        title: content.title,
+        date: content.date,
+        date_iso: content.date_iso,
+        scope: match scope {
+            Scope::ThisMeeting => "From this meeting".into(),
+            Scope::AllOpen => "All open".into(),
+        },
+        people: people
+            .into_iter()
+            .map(|p| SheetPerson {
+                side: minutes::side_label(p.team, &settings.company_name),
+                name: p.name,
+                email: p.email,
+                items: p.items,
+            })
+            .collect(),
+        generated_at: content.generated_at,
+    })
+}
+
+/// Renders everyone's action items to a PDF in the profile and returns its
+/// path. Not versioned or synced: it's a view, made fresh each time.
+pub async fn write_pdf(
+    pool: &SqlitePool,
+    profile: &Path,
+    meeting_id: &str,
+    scope: Scope,
+) -> AppResult<PathBuf> {
+    let settings = settings::load(profile)?;
+    let sheet = sheet(pool, &settings, meeting_id, scope).await?;
+    if sheet.people.is_empty() {
+        return Err(AppError::Validation("No open action items to show".into()));
+    }
+    let pdf = crate::report::pdf::render_action_items(&sheet)?;
+    let name = crate::domain::report::action_items_file_name(
+        &sheet.short_code,
+        &sheet.series,
+        &sheet.date_iso,
+    );
+    let path = profile
+        .join("media/action-items")
+        .join(meeting_id)
+        .join(name);
+    std::fs::create_dir_all(path.parent().expect("has parent"))?;
+    std::fs::write(&path, pdf)?;
+    Ok(path)
 }
 
 /// Every action-item email for a meeting, newest first.
@@ -494,6 +594,7 @@ mod tests {
                 criticality: Level::Medium,
                 status: TaskStatus::Open,
                 due_date: due.map(str::to_string),
+                due_time: None,
             },
             assignees: AssigneesInput {
                 teams: vec![],
@@ -569,6 +670,9 @@ mod tests {
         )
         .await
         .unwrap();
+        crate::domain::step::add(&pool, &plan.task.id, "Confirm site contacts".into())
+            .await
+            .unwrap();
         // Closed in the second meeting: nothing left to do.
         let done = task::create(&pool, &second, new_task("Export IP plan", None, &lena, &[]))
             .await
@@ -603,6 +707,25 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn the_sheet_shows_everyone_and_renders_a_pdf() {
+        let w = world().await;
+        let mut s = sender();
+        s.company_name = "Northwind".into();
+        let sheet = sheet(&w.pool, &s, &w.second, Scope::AllOpen).await.unwrap();
+        assert_eq!(sheet.scope, "All open");
+        assert_eq!(sheet.short_code, "ACME");
+        assert!(!sheet.people.is_empty());
+        assert_eq!(sheet.people[0].side, "Customer");
+        assert!(sheet.people.iter().any(|p| p.side == "Northwind"));
+        let pdf = crate::report::pdf::render_action_items(&sheet).unwrap();
+        assert!(pdf.starts_with(b"%PDF-"));
+        // FM_DUMP_PDF=/path/to/file.pdf cargo test the_sheet_shows  -> look at it.
+        if let Some(path) = std::env::var_os("FM_DUMP_PDF") {
+            std::fs::write(path, &pdf).unwrap();
+        }
+    }
+
+    #[tokio::test]
     async fn this_meeting_lists_new_and_updated_open_tasks_per_owner() {
         let w = world().await;
         let people = preview(&w.pool, &sender(), &w.second, Scope::ThisMeeting)
@@ -629,7 +752,7 @@ mod tests {
         assert!(dana.body.starts_with(
             "Hi Dana,\n\nHere are your action items from the SD-WAN Rollout meeting on "
         ));
-        assert!(dana.body.contains("ACME-0002  Plan wave 2\n  Due Nov 23, 2099 · Open · 20%\n  Latest update: Draft site list shared.\n"));
+        assert!(dana.body.contains("ACME-0002  Plan wave 2\n  Due Nov 23, 2099, 9:00 AM · Open · 20%\n  Latest update: Draft site list shared.\n  Next step: Confirm site contacts\n"));
         assert!(
             dana.body
                 .ends_with("Please reply if anything has changed.\n\nSam Rivera\n")
@@ -647,7 +770,10 @@ mod tests {
         let titles: Vec<&str> = dana.items.iter().map(|i| i.title.as_str()).collect();
         assert_eq!(titles, ["Book change windows", "Plan wave 2"]);
         assert!(dana.items[0].overdue);
-        assert!(dana.body.contains("OVERDUE, was due Jan 5, 2026 · Delayed"));
+        assert!(
+            dana.body
+                .contains("OVERDUE, was due Jan 5, 2026, 9:00 AM · Delayed")
+        );
         assert!(
             dana.subject
                 .starts_with("Your open action items: SD-WAN Rollout")

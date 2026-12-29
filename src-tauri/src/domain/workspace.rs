@@ -47,7 +47,7 @@ pub async fn load(pool: &SqlitePool, meeting_id: &str) -> AppResult<Workspace> {
         running_elsewhere,
         contacts: contact::list_all_for_customer(pool, &customer.id).await?,
         roll_call: roll_call::entries(pool, meeting_id).await?,
-        tasks: task::for_meeting(pool, &meeting, task::today()).await?,
+        tasks: task::for_meeting(pool, &meeting, task::local_now()).await?,
         notes: note::list_for_meeting(pool, meeting_id).await?,
         decisions: decision::list_for_meeting(pool, meeting_id).await?,
         teams: team::list_for_series(pool, &series.id).await?,

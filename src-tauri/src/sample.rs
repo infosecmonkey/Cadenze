@@ -121,6 +121,7 @@ fn new_task(
             criticality: severity,
             status: TaskStatus::Open,
             due_date: due.map(|d| d.format("%Y-%m-%d").to_string()),
+            due_time: None,
         },
         assignees: AssigneesInput {
             teams: vec![],
@@ -142,6 +143,7 @@ async fn set_status(pool: &SqlitePool, task: &task::TaskView, status: TaskStatus
             criticality: t.criticality,
             status,
             due_date: t.due_date.clone(),
+            due_time: t.due_time.clone(),
         },
     )
     .await?;
@@ -803,7 +805,7 @@ pub async fn generate(pool: &SqlitePool) -> AppResult<SampleSummary> {
             "Stop the running meeting before adding sample data".into(),
         ));
     }
-    let today = task::today();
+    let today = task::local_now().date();
     let a = northwind(pool, today).await?;
     let b = contoso(pool, today).await?;
     Ok(SampleSummary {

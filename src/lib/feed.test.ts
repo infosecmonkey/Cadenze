@@ -18,6 +18,7 @@ function task(id: string, at: string, opts: Partial<TaskView> = {}): TaskView {
     criticality: 'Medium',
     status: 'Open',
     due_date: null,
+    due_time: null,
     percent_complete: 0,
     closed_at: null,
     effective_status: 'Open',
@@ -27,6 +28,7 @@ function task(id: string, at: string, opts: Partial<TaskView> = {}): TaskView {
     merged_into_key: null,
     merged_into_id: null,
     updates: [],
+    steps: [],
     ...opts,
   };
 }

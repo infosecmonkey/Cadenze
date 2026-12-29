@@ -1,6 +1,6 @@
 //! Series dashboard: task status counts, open vs closed trend, meeting list.
 
-use chrono::NaiveDate;
+use chrono::NaiveDateTime;
 use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, SqlitePool};
 
@@ -57,17 +57,17 @@ pub const TREND_MEETINGS: i64 = 12;
 pub async fn status_counts(
     pool: &SqlitePool,
     series_id: &str,
-    today: NaiveDate,
+    now: NaiveDateTime,
 ) -> AppResult<StatusCounts> {
-    let rows: Vec<(TaskStatus, Option<String>)> = sqlx::query_as(
-        "SELECT status, due_date FROM task WHERE series_id = ? AND deleted_at IS NULL",
+    let rows: Vec<(TaskStatus, Option<String>, Option<String>)> = sqlx::query_as(
+        "SELECT status, due_date, due_time FROM task WHERE series_id = ? AND deleted_at IS NULL",
     )
     .bind(series_id)
     .fetch_all(pool)
     .await?;
     let mut c = StatusCounts::default();
-    for (status, due) in rows {
-        match task::effective_status(status, due.as_deref(), today) {
+    for (status, due, time) in rows {
+        match task::effective_status(status, due.as_deref(), time.as_deref(), now) {
             TaskStatus::Open => c.open += 1,
             TaskStatus::InProgress => c.in_progress += 1,
             TaskStatus::Pending => c.pending += 1,
@@ -151,7 +151,7 @@ pub async fn meetings(pool: &SqlitePool, series_id: &str) -> AppResult<Vec<Meeti
 pub async fn load(pool: &SqlitePool, series_id: &str) -> AppResult<Dashboard> {
     crate::domain::series::get(pool, series_id).await?;
     Ok(Dashboard {
-        counts: status_counts(pool, series_id, task::today()).await?,
+        counts: status_counts(pool, series_id, task::local_now()).await?,
         trend: trend(pool, series_id).await?,
         meetings: meetings(pool, series_id).await?,
     })
@@ -209,7 +209,9 @@ mod tests {
         task::delete(&pool, &gone.task.id).await.unwrap();
         let _ = a;
 
-        let counts = status_counts(&pool, &s.id, task::today()).await.unwrap();
+        let counts = status_counts(&pool, &s.id, task::local_now())
+            .await
+            .unwrap();
         assert_eq!(
             counts,
             StatusCounts {

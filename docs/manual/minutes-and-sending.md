@@ -22,6 +22,20 @@ Every version is kept. Generating again makes a new version; the older ones stay
 
 The recipients come from **Gets minutes** in the meeting's [People](series-and-one-offs.md#people). The subject and message come from **Settings → Minutes email**, with placeholders such as `{customer}`, `{series}`, `{title}` and `{date}`.
 
+## Action items
+
+Under the minutes preview, **Action items** lists each owner's open tasks, as they'd receive them:
+
+- the task key and title, its status and % complete
+- the due date, with overdue tasks marked
+- the latest update, and any open next steps
+- "(supporting)" for a secondary owner, and "(via …)" for a task a team owns
+
+Pick **From this meeting** (tasks created or updated in this meeting) or **All open** (everything not closed in the series). Closed tasks are left out.
+
+- **Open PDF** makes a PDF of everyone's action items, one section per person, to show on screen or print. It's made fresh each time and isn't kept as a version.
+- **Send** (or **Send action items** at the top) emails each person only their own list, as a draft in Outlook, through SMTP, or recorded as sent another way.
+
 ## Resending
 
 Every send is logged for each recipient. When someone says they never got last week's minutes, open that meeting's Minutes and resend to just them.

@@ -116,10 +116,20 @@ fn date(s: &str) -> Result<Option<String>, String> {
     if s.is_empty() {
         return Ok(None);
     }
-    NaiveDate::parse_from_str(s, "%Y-%m-%d")
-        .or_else(|_| NaiveDate::parse_from_str(s, "%m/%d/%Y"))
-        .map(|d| Some(d.to_string()))
-        .map_err(|_| format!("\"{s}\" is not a date (use YYYY-MM-DD)"))
+    // A time may follow the date: "2026-11-05 14:30".
+    let (day, time) = match s.split_once(' ') {
+        Some((d, t)) => (d, Some(t)),
+        None => (s, None),
+    };
+    let day = NaiveDate::parse_from_str(day, "%Y-%m-%d")
+        .or_else(|_| NaiveDate::parse_from_str(day, "%m/%d/%Y"))
+        .map_err(|_| format!("\"{s}\" is not a date (use YYYY-MM-DD, optionally with HH:MM)"))?;
+    match time {
+        None => Ok(Some(day.to_string())),
+        Some(t) => crate::domain::task::parse_time(t)
+            .map(|t| Some(format!("{day} {t}")))
+            .ok_or_else(|| format!("\"{s}\" has a time that isn't HH:MM")),
+    }
 }
 
 fn percent(s: &str) -> Result<i64, String> {
@@ -505,8 +515,9 @@ pub async fn commit(
                     criticality: row.criticality,
                     status: row.status,
                     due_date: row.due_date.clone(),
+                    due_time: None,
                 }
-                .validated()?;
+                .validated_with(&settings.tasks.default_due_time)?;
                 let mut pairs: Vec<(&str, bool)> = Vec::new();
                 if let Some(p) = &row.primary_email {
                     pairs.push((known[p].as_str(), true));
@@ -702,7 +713,7 @@ mod tests {
         let tasks = task::for_meeting(
             &pool,
             &meeting::get(&pool, &m.id).await.unwrap(),
-            task::today(),
+            task::local_now(),
         )
         .await
         .unwrap();

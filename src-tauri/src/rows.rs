@@ -10,7 +10,7 @@ use crate::error::AppResult;
 /// Every table that holds user data, parents before children (insert order).
 /// Each has a UUID `id`, `created_at`, `updated_at` and `deleted_at`.
 /// A test checks this against the schema, so a new table can't be left out.
-pub const TABLES: [&str; 20] = [
+pub const TABLES: [&str; 21] = [
     "customer",
     "contact",
     "team",
@@ -24,6 +24,7 @@ pub const TABLES: [&str; 20] = [
     "task_assignee",
     "task_team",
     "task_update",
+    "task_step",
     "note",
     "decision",
     "decision_contact",

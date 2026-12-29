@@ -22,4 +22,4 @@ To restore, pick a backup on the same screen. The app restarts on the restored d
 - **Tasks for a series:** **Import CSV** on the series page.
 - **Tasks or notes for a meeting:** Cmd+K → "Import tasks or notes from CSV".
 
-Download the template from the same dialog; it shows the columns Cadenze expects.
+Download the template from the same dialog; it shows the columns Cadenze expects. A `due_date` can carry a time, like `2026-11-05 14:30`; without one, it gets the default due time from **Settings → Tasks**.

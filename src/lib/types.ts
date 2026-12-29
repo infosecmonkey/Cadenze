@@ -175,6 +175,8 @@ export interface Task extends Row {
   criticality: Level;
   status: TaskStatus;
   due_date: string | null;
+  /** Local "HH:MM"; null on tasks from before due times (due at the end of the day). */
+  due_time: string | null;
   percent_complete: number;
   closed_at: string | null;
   /** Merged into this task (and closed). */
@@ -206,6 +208,21 @@ export interface TaskView extends Task {
   /** The key of the task this one was merged into. */
   merged_into_key: string | null;
   updates: TaskUpdate[];
+  /** Next steps, oldest first. */
+  steps: TaskStep[];
+}
+
+/** A next step on a task; it can be ticked off or made a task of its own. */
+export interface TaskStep {
+  id: string;
+  task_id: string;
+  body: string;
+  done: boolean;
+  converted_task_id: string | null;
+  converted_key: string | null;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
 }
 
 /** One line of a merged item's history. */
@@ -239,7 +256,7 @@ export interface TeamView extends Row {
 
 export type TaskInput = Pick<
   Task,
-  'title' | 'description' | 'severity' | 'criticality' | 'status' | 'due_date'
+  'title' | 'description' | 'severity' | 'criticality' | 'status' | 'due_date' | 'due_time'
 >;
 
 export interface AssigneesInput {
@@ -406,6 +423,8 @@ export interface ActionItem {
   /** Theirs as a member of this team, not by name. */
   via_team: string | null;
   latest_update: string | null;
+  /** Next steps still to do. */
+  next_steps: string[];
 }
 
 /** One person's action-item email, as it would go out now. */
@@ -688,6 +707,7 @@ export interface Settings {
   ai: AiSettings;
   transcription: TranscriptionSettings;
   meeting: MeetingSettings;
+  tasks: { /** "HH:MM" given to a due date set without a time. */ default_due_time: string };
   /** Look for a newer release on GitHub at launch. */
   check_updates: boolean;
 }
@@ -713,8 +733,8 @@ export function taskStatusLabel(s: TaskStatus): string {
 }
 
 export function taskInput(t: Task): TaskInput {
-  const { title, description, severity, criticality, status, due_date } = t;
-  return { title, description, severity, criticality, status, due_date };
+  const { title, description, severity, criticality, status, due_date, due_time } = t;
+  return { title, description, severity, criticality, status, due_date, due_time };
 }
 
 export interface AppError {
@@ -780,7 +800,7 @@ export interface HeldRow {
 
 
 // Search inside meetings (docs/design/meeting-chat.md).
-export type SearchKind = 'task' | 'update' | 'note' | 'decision' | 'summary' | 'transcript';
+export type SearchKind = 'task' | 'step' | 'update' | 'note' | 'decision' | 'summary' | 'transcript';
 export type SearchScopeKind = 'meeting' | 'series' | 'customer' | 'all';
 export interface SearchScope {
   kind: SearchScopeKind;

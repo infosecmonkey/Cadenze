@@ -176,7 +176,7 @@ pub async fn export(
     let tasks = fetch(c, "task", &format!("series_id {IN_IDS}"), &series_ids).await?;
     let task_ids = ids_of(&tasks);
     data.insert("task", tasks);
-    for table in ["task_assignee", "task_update"] {
+    for table in ["task_assignee", "task_update", "task_step"] {
         data.insert(
             table,
             fetch(c, table, &format!("task_id {IN_IDS}"), &task_ids).await?,
@@ -457,6 +457,7 @@ fn label(table: &str, r: &Row) -> String {
         ),
         "task" => format!("Task {} {}", s(&r["task_key"]), s(&r["title"])),
         "task_update" => format!("Task update: {}", short(&r["body"])),
+        "task_step" => format!("Next step: {}", short(&r["body"])),
         "note" => format!("Note: {}", short(&r["body"])),
         "decision" => format!("Decision {}", s(&r["title"])),
         "minutes_report" => format!("Minutes v{}", r["version"]),

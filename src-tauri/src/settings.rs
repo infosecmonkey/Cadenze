@@ -149,6 +149,21 @@ impl Default for TranscriptionSettings {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct TaskSettings {
+    /// "HH:MM" given to a due date set without a time.
+    pub default_due_time: String,
+}
+
+impl Default for TaskSettings {
+    fn default() -> Self {
+        Self {
+            default_due_time: crate::domain::task::DEFAULT_DUE_TIME.into(),
+        }
+    }
+}
+
 /// When a running meeting counts as forgotten (a lid closed, nobody stopped it).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -186,6 +201,7 @@ pub struct Settings {
     pub ai: AiSettings,
     pub transcription: TranscriptionSettings,
     pub meeting: MeetingSettings,
+    pub tasks: TaskSettings,
     /// Look for a newer release on GitHub when the app starts.
     pub check_updates: bool,
 }
@@ -211,6 +227,7 @@ impl Default for Settings {
             ai: AiSettings::default(),
             transcription: TranscriptionSettings::default(),
             meeting: MeetingSettings::default(),
+            tasks: TaskSettings::default(),
             check_updates: true,
         }
     }

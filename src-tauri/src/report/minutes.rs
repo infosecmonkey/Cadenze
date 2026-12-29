@@ -215,10 +215,15 @@ pub fn format_duration(minutes: i64) -> String {
     }
 }
 
-fn due_label(date: &str) -> String {
-    chrono::NaiveDate::parse_from_str(date, "%Y-%m-%d")
+/// "Nov 23, 2026" or, with a time, "Nov 23, 2026, 9:00 AM".
+pub fn due_label(date: &str, time: Option<&str>) -> String {
+    let day = chrono::NaiveDate::parse_from_str(date, "%Y-%m-%d")
         .map(|d| d.format("%b %-d, %Y").to_string())
-        .unwrap_or_else(|_| date.to_string())
+        .unwrap_or_else(|_| date.to_string());
+    match time.and_then(|t| chrono::NaiveTime::parse_from_str(t, "%H:%M").ok()) {
+        Some(t) => format!("{day}, {}", t.format("%-I:%M %p")),
+        None => day,
+    }
 }
 
 pub async fn build(pool: &SqlitePool, meeting_id: &str) -> AppResult<Minutes> {
@@ -319,7 +324,11 @@ pub async fn build(pool: &SqlitePool, meeting_id: &str) -> AppResult<Minutes> {
                 .collect(),
             severity: t.task.severity,
             criticality: t.task.criticality,
-            due: t.task.due_date.as_deref().map(due_label),
+            due: t
+                .task
+                .due_date
+                .as_deref()
+                .map(|d| due_label(d, t.task.due_time.as_deref())),
             status: status_label(t.effective_status).into(),
         })
         .collect();
@@ -387,7 +396,7 @@ pub async fn build(pool: &SqlitePool, meeting_id: &str) -> AppResult<Minutes> {
         new_tasks,
         updated_tasks,
         notes: ws.notes.iter().map(|n| n.body.clone()).collect(),
-        snapshot: dashboard::status_counts(pool, &ws.series.id, crate::domain::task::today())
+        snapshot: dashboard::status_counts(pool, &ws.series.id, crate::domain::task::local_now())
             .await?,
         generated_at: Local::now().format("%B %-d, %Y at %-I:%M %p").to_string(),
     })

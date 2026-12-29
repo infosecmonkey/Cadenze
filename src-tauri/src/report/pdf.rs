@@ -1,5 +1,6 @@
-//! Renders minutes to PDF with Typst. The template (`minutes.typ`) is compiled
-//! against one virtual file, `/data.json`, holding the serialized minutes.
+//! Renders PDFs with Typst: the minutes (`minutes.typ`) and the action items
+//! (`action_items.typ`). Each template is compiled against one virtual file,
+//! `/data.json`, holding its serialized content.
 
 use std::sync::OnceLock;
 
@@ -12,10 +13,14 @@ use typst::{Library, LibraryExt, World};
 use typst_kit::fonts::{self, FontStore};
 use typst_layout::PagedDocument;
 
+use serde::Serialize;
+
 use crate::error::{AppError, AppResult};
+use crate::report::action_items::Sheet;
 use crate::report::minutes::Minutes;
 
-const TEMPLATE: &str = include_str!("minutes.typ");
+const MINUTES: &str = include_str!("minutes.typ");
+const ACTION_ITEMS: &str = include_str!("action_items.typ");
 
 /// Bundled fonts plus the system's, scanned once per process (it takes a
 /// moment and fonts don't change while the app runs).
@@ -91,13 +96,26 @@ impl World for MinutesWorld {
 }
 
 pub fn render(minutes: &Minutes) -> AppResult<Vec<u8>> {
-    let data = serde_json::to_vec(minutes).map_err(|e| AppError::Validation(e.to_string()))?;
+    render_template("/minutes.typ", MINUTES, minutes, "minutes")
+}
+
+pub fn render_action_items(sheet: &Sheet) -> AppResult<Vec<u8>> {
+    render_template("/action_items.typ", ACTION_ITEMS, sheet, "action items")
+}
+
+fn render_template(
+    path: &str,
+    template: &str,
+    content: &impl Serialize,
+    what: &str,
+) -> AppResult<Vec<u8>> {
+    let data = serde_json::to_vec(content).map_err(|e| AppError::Validation(e.to_string()))?;
     let now = chrono::Local::now().date_naive();
     use chrono::Datelike;
     let world = MinutesWorld {
         library: LazyHash::new(Library::builder().build()),
         fonts: font_store(),
-        main: Source::new(file_id("/minutes.typ"), TEMPLATE.to_string()),
+        main: Source::new(file_id(path), template.to_string()),
         data_id: file_id("/data.json"),
         data: Bytes::new(data),
         logo_id: file_id("/logo.png"),
@@ -105,19 +123,19 @@ pub fn render(minutes: &Minutes) -> AppResult<Vec<u8>> {
     };
     let document = typst::compile::<PagedDocument>(&world)
         .output
-        .map_err(|errors| typst_error("lay out", errors.as_slice()))?;
+        .map_err(|errors| typst_error("lay out", what, errors.as_slice()))?;
     typst_pdf::pdf(&document, &typst_pdf::PdfOptions::default())
-        .map_err(|errors| typst_error("write", errors.as_slice()))
+        .map_err(|errors| typst_error("write", what, errors.as_slice()))
 }
 
-fn typst_error(stage: &str, errors: &[typst::diag::SourceDiagnostic]) -> AppError {
+fn typst_error(stage: &str, what: &str, errors: &[typst::diag::SourceDiagnostic]) -> AppError {
     let messages: Vec<String> = errors
         .iter()
         .filter(|d| d.severity == Severity::Error)
         .map(|d| d.message.to_string())
         .collect();
     AppError::Validation(format!(
-        "Could not {stage} the minutes PDF: {}",
+        "Could not {stage} the {what} PDF: {}",
         messages.join("; ")
     ))
 }

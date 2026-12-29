@@ -11,6 +11,7 @@ pub mod note;
 pub mod report;
 pub mod roll_call;
 pub mod series;
+pub mod step;
 pub mod task;
 pub mod team;
 pub mod workspace;

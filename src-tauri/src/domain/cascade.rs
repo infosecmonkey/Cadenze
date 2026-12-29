@@ -100,7 +100,13 @@ pub(crate) async fn tasks(
     now: &str,
 ) -> AppResult<()> {
     let set = "SET deleted_at = ?1, updated_at = ?1";
-    for table in ["task_assignee", "task_team", "task_update", "decision_task"] {
+    for table in [
+        "task_assignee",
+        "task_team",
+        "task_update",
+        "task_step",
+        "decision_task",
+    ] {
         run(
             conn,
             format!("UPDATE {table} {set} WHERE deleted_at IS NULL AND task_id IN ({scope})"),

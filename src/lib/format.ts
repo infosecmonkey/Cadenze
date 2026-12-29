@@ -38,6 +38,12 @@ export function formatDateTime(iso: string): string {
   });
 }
 
+/** "Nov 23, 2026" or, with a time, "Nov 23, 2026, 9:00 AM". */
+export function formatDue(date: string, time: string | null): string {
+  if (!time) return formatDate(`${date}T12:00:00`);
+  return new Date(`${date}T${time}:00`).toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+}
+
 export function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString(undefined, {
     year: 'numeric',

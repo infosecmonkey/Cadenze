@@ -134,6 +134,9 @@ pub async fn merge(
         for sql in [
             "UPDATE task SET merged_into_id = ?1, updated_at = ?2 WHERE merged_into_id = ?3",
             "UPDATE note SET merged_into_task_id = ?1, updated_at = ?2 WHERE merged_into_task_id = ?3",
+            // Its next steps still to do carry on on the merged task.
+            "UPDATE task_step SET task_id = ?1, updated_at = ?2
+             WHERE task_id = ?3 AND deleted_at IS NULL AND done = 0 AND converted_task_id IS NULL",
         ] {
             sqlx::query(sql)
                 .bind(into_id)

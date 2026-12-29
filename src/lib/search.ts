@@ -94,6 +94,7 @@ export const clock = (s: number) => {
 
 export const KIND_LABEL: Record<SearchKind, string> = {
   task: 'Task',
+  step: 'Next step',
   update: 'Update',
   note: 'Note',
   decision: 'Decision',
@@ -103,7 +104,7 @@ export const KIND_LABEL: Record<SearchKind, string> = {
 
 /** The filter chips, and the kinds each one searches. */
 export const FILTERS: { id: string; label: string; kinds: SearchKind[] }[] = [
-  { id: 'tasks', label: 'Tasks', kinds: ['task', 'update'] },
+  { id: 'tasks', label: 'Tasks', kinds: ['task', 'step', 'update'] },
   { id: 'notes', label: 'Notes', kinds: ['note'] },
   { id: 'decisions', label: 'Decisions', kinds: ['decision'] },
   { id: 'summaries', label: 'Summaries', kinds: ['summary'] },

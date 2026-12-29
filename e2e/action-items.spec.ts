@@ -77,3 +77,37 @@ test('action items: nothing to send says so', async ({ page }) => {
   await page.getByRole('button', { name: 'Send action items' }).click();
   await expect(page.getByText('No open tasks were created or updated in this meeting.')).toBeVisible();
 });
+
+test('action items: shown on the Minutes page for everyone, and as a PDF', async ({ page }) => {
+  const s = await seedSeries('Actions Shown');
+  const m = await meeting(s.series.id, '2026-11-02T14:00:00.000Z', 'Review');
+  await invoke('create_task', {
+    meetingId: m.id,
+    input: { title: 'Order spare switches', due_date: '2099-01-10', assignees: { primary: s.dana.id, secondaries: [s.ravi.id] } },
+  });
+
+  await page.goto('/');
+  await page.keyboard.press('Meta+K');
+  await page.keyboard.type(`${s.seriesName} Meetings 2026-11-02`);
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Minutes', exact: true }).click();
+
+  const card = page.getByTestId('action-items-preview');
+  await expect(card).toContainText('Dana Whitfield');
+  await expect(card).toContainText('Ravi Menon');
+  await expect(card).toContainText('Order spare switches');
+  await expect(card).toContainText('(supporting)');
+  await expect(card).toContainText('Due Jan 10, 2099');
+  await page.getByRole('button', { name: 'All open', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'All open', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(card).toContainText('Order spare switches');
+
+  const path = await invoke<string>('open_action_items_pdf', { meetingId: m.id, scope: 'ThisMeeting' });
+  expect(path).toMatch(/_Action-Items\.pdf$/);
+  await page.getByRole('button', { name: 'Open PDF' }).click();
+  await expect(page.getByText('No open action items')).toHaveCount(0);
+
+  // Its Send button opens the same dialog as the header's.
+  await page.getByRole('region', { name: 'Action items' }).getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Send action items' })).toBeVisible();
+});

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { sideLabel } from '../company.svelte';
+  import { company, sideLabel } from '../company.svelte';
   import { onDestroy, tick, untrack } from 'svelte';
   import MultiPicker from '../components/MultiPicker.svelte';
   import { api } from '../api';
@@ -9,6 +9,7 @@
   import { errorMessage, LEVELS, TASK_STATUSES, taskInput, type MergedItem, type TaskInput, type TaskView } from '../types';
   import InlineEditor from './InlineEditor.svelte';
   import LinkedText from './LinkedText.svelte';
+  import StepList from './StepList.svelte';
   import type { WorkspaceState } from './state.svelte';
 
   interface Props {
@@ -272,6 +273,8 @@
         <textarea id="te-desc-{task.id}" class="input min-h-32 resize-y" bind:value={draft.description} oninput={edit} onblur={() => save.flush()} placeholder="Scope, context, acceptance criteria"></textarea>
       </div>
 
+      <StepList {w} {task} />
+
       <div class="rounded-xl border border-line bg-surface p-3">
         <label class="label" for="te-upd-{task.id}">Add an update</label>
         <textarea id="te-upd-{task.id}" class="input min-h-20 resize-y" bind:value={updateBody} onkeydown={onUpdateKey} placeholder="What changed? Enter saves, Shift+Enter for a new line"></textarea>
@@ -339,17 +342,32 @@
           </select>
         </div>
         <div>
-          <label class="label" for="te-due-{task.id}">Due date</label>
-          <input
-            id="te-due-{task.id}"
-            type="date"
-            class="input"
-            value={draft.due_date ?? ''}
-            onchange={(e) => {
-              draft.due_date = e.currentTarget.value || null;
-              void editNow();
-            }}
-          />
+          <label class="label" for="te-due-{task.id}">Due</label>
+          <div class="flex gap-1.5">
+            <input
+              id="te-due-{task.id}"
+              type="date"
+              class="input min-w-0 flex-1"
+              value={draft.due_date ?? ''}
+              onchange={(e) => {
+                draft.due_date = e.currentTarget.value || null;
+                // A new date gets the default time (Settings → Tasks); no date, no time.
+                draft.due_time = draft.due_date ? (draft.due_time ?? company.defaultDueTime) : null;
+                void editNow();
+              }}
+            />
+            <input
+              type="time"
+              class="input w-28 shrink-0"
+              aria-label="Due time"
+              value={draft.due_time ?? ''}
+              disabled={!draft.due_date}
+              onchange={(e) => {
+                draft.due_time = e.currentTarget.value || company.defaultDueTime;
+                void editNow();
+              }}
+            />
+          </div>
         </div>
         <div>
           <label class="label" for="te-sev-{task.id}">Severity</label>
@@ -365,7 +383,7 @@
         </div>
       </div>
       {#if task.effective_status !== task.status}
-        <p class="-mt-2 text-xs text-orange-700 dark:text-orange-300">Shown as Delayed: past its due date</p>
+        <p class="-mt-2 text-xs text-orange-700 dark:text-orange-300">Shown as Delayed: past its due time</p>
       {/if}
 
       <MultiPicker

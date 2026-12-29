@@ -183,6 +183,7 @@
     try {
       form = await api.saveSettings($state.snapshot(form));
       company.name = form.company_name;
+      company.defaultDueTime = form.tasks.default_due_time || '09:00';
       if (password) {
         await api.setSmtpPassword(password);
         password = '';
@@ -346,6 +347,15 @@
           </div>
           <textarea id="set-prompt" class="input min-h-48 font-mono text-xs" bind:value={form.ai.prompt_template} placeholder="Leave empty and save to restore the default"></textarea>
           <p class="mt-1.5 text-xs text-subtle">Placeholders: {PLACEHOLDERS}</p>
+        </div>
+      </section>
+
+      <section class="card space-y-3" aria-labelledby="tasks-heading">
+        <h2 id="tasks-heading" class="card-title">Tasks</h2>
+        <div class="max-w-xs">
+          <label class="label" for="set-due-time">Default due time</label>
+          <input id="set-due-time" type="time" class="input" bind:value={form.tasks.default_due_time} />
+          <p class="mt-1.5 text-xs text-subtle">A due date set without a time gets this one. A task is shown as Delayed once its due time passes.</p>
         </div>
       </section>
 

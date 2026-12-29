@@ -73,7 +73,7 @@
   }
 
   function open(h: SearchHit) {
-    if (h.kind === 'task' || h.kind === 'update') {
+    if (h.kind === 'task' || h.kind === 'step' || h.kind === 'update') {
       if (h.task_key) void w.openTaskKey(h.task_key);
       return;
     }
@@ -205,7 +205,7 @@
                     <span class="mb-0.5 flex items-center gap-1.5 text-xs text-muted">
                       <span class="font-medium text-fg">{KIND_LABEL[h.kind]}</span>
                       {#if where(h)}<span class="font-mono">{where(h)}</span>{/if}
-                      {#if h.kind === 'update' && h.task_title}<span class="truncate">· {h.task_title}</span>{/if}
+                      {#if (h.kind === 'update' || h.kind === 'step') && h.task_title}<span class="truncate">· {h.task_title}</span>{/if}
                     </span>
                     <span class="line-clamp-3 whitespace-pre-line">
                       {#each snippetParts(h.snippet) as p, i (i)}{#if p.mark}<mark class="rounded bg-accent-soft px-0.5 text-fg">{p.text}</mark>{:else}{p.text}{/if}{/each}

@@ -597,3 +597,24 @@ Two questions from Phase 1 got no answer, so I used the safer default for each. 
 - **Transcripts are chunked in Rust, lazily.** A trigger marks the meeting in `search_dirty`, and each search re-chunks the marked ones first. Chunks are about 60 seconds or 150 words, with the `[mm:ss]` stamp kept as a time and left out of the text.
 - **Typed text is never passed through as FTS5 syntax.** Each word becomes a quoted prefix. If no passage has every word, the search falls back to any word, and the panel says so.
 - **Ranking is plain BM25,** then newer meeting first. The design's recency boost was left out until it's shown to matter.
+
+## Showing action items (2026-12-29)
+
+- **The Minutes page shows everyone's action items,** with the same content as the emails, so they can be reviewed or shown on screen before sending.
+- **The action items PDF is a view, not a record.** It's written to `media/action-items/<meeting>/` and overwritten each time, with no version row and no sync. Versions and send history stay with the emails, which are already logged per person.
+- **Both PDFs share one Typst renderer** (`report/pdf.rs`), each with its own template.
+
+## Due times on tasks (2026-12-29)
+
+- **A separate `due_time` column** ("HH:MM", local), next to `due_date`. Existing dates keep their meaning, and older app versions syncing with this one simply don't see the time.
+- **The default time is written onto the task** when a due date is set, rather than applied when reading. Settings don't sync, so reading it later could make the same task late at different times on different Macs.
+- **Existing tasks aren't back-filled.** Rewriting every task would send them all through sync again. A task with no time is due at the end of its day, as before.
+- **Delayed** now means the due date and time have passed, not that the day is over.
+
+## Next steps on tasks (2026-12-29)
+
+- **A synced table, `task_step`:** text, done, and `converted_task_id` once made into a task. Text only: an owner and a due date come with making it a task.
+- **Making a step a task keeps the step,** crossed out, linking to the new task. The new task's description names the task it came from, so the link works both ways.
+- **The new task is created in the meeting you're in** (it must be the same series), so it shows in that meeting's feed and minutes as new.
+- **Merging moves open steps** to the task merged into. Done and converted steps stay with the merged-away task, in its history.
+- **Open steps go out with action items** and are searchable.

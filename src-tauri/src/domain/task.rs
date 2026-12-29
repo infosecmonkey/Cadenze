@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
-use chrono::{Local, NaiveDate};
+use chrono::{Local, NaiveDate, NaiveDateTime, NaiveTime};
 use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, SqliteConnection, SqlitePool};
 
@@ -44,6 +44,9 @@ pub struct Task {
     pub criticality: Level,
     pub status: TaskStatus,
     pub due_date: Option<String>,
+    /// Local "HH:MM". None for tasks from before due times: due at the end of the day.
+    #[serde(default)]
+    pub due_time: Option<String>,
     pub percent_complete: i64,
     /// When the task was last closed; None while not closed.
     pub closed_at: Option<String>,
@@ -97,6 +100,8 @@ pub struct TaskView {
     pub merged_into_key: Option<String>,
     /// Oldest first.
     pub updates: Vec<TaskUpdate>,
+    /// Next steps, oldest first.
+    pub steps: Vec<crate::domain::step::TaskStep>,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -110,24 +115,62 @@ pub struct TaskInput {
     pub criticality: Level,
     #[serde(default)]
     pub status: TaskStatus,
+    /// "YYYY-MM-DD", or with a time: "YYYY-MM-DD HH:MM".
     #[serde(default)]
     pub due_date: Option<String>,
+    /// "HH:MM". Missing with a due date: the default time.
+    #[serde(default)]
+    pub due_time: Option<String>,
+}
+
+/// When a due date is given without a time (Settings → Tasks can change it).
+pub const DEFAULT_DUE_TIME: &str = "09:00";
+
+/// "9:00", "09:00" or "9:00:00" as "09:00".
+pub fn parse_time(s: &str) -> Option<String> {
+    let s = s.trim();
+    NaiveTime::parse_from_str(s, "%H:%M")
+        .or_else(|_| NaiveTime::parse_from_str(s, "%H:%M:%S"))
+        .ok()
+        .map(|t| t.format("%H:%M").to_string())
 }
 
 impl TaskInput {
     pub(crate) fn validated(self) -> AppResult<Self> {
-        let due_date = match self.due_date.as_deref().map(str::trim) {
-            None | Some("") => None,
-            Some(d) => Some(
-                NaiveDate::parse_from_str(d, "%Y-%m-%d")
-                    .map_err(|_| AppError::Validation("Due date must be YYYY-MM-DD".into()))?
-                    .to_string(),
-            ),
+        self.validated_with(DEFAULT_DUE_TIME)
+    }
+
+    /// Checks the fields; a due date without a time gets `default_time`.
+    pub(crate) fn validated_with(self, default_time: &str) -> AppResult<Self> {
+        let (due_date, due_time) = match self.due_date.as_deref().map(str::trim) {
+            None | Some("") => (None, None),
+            Some(d) => {
+                let (day, time_in_date) = match d.split_once([' ', 'T']) {
+                    Some((day, time)) => (day, Some(time)),
+                    None => (d, None),
+                };
+                let day = NaiveDate::parse_from_str(day, "%Y-%m-%d")
+                    .map_err(|_| AppError::Validation("Due date must be YYYY-MM-DD".into()))?;
+                let time = match self
+                    .due_time
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|t| !t.is_empty())
+                    .or(time_in_date)
+                {
+                    Some(t) => parse_time(t).ok_or_else(|| {
+                        AppError::Validation("Due time must be HH:MM, like 09:00 or 14:30".into())
+                    })?,
+                    None => parse_time(default_time).unwrap_or_else(|| DEFAULT_DUE_TIME.into()),
+                };
+                (Some(day.to_string()), Some(time))
+            }
         };
         Ok(Self {
             title: util::required("Title", &self.title)?,
             description: self.description.trim().to_string(),
             due_date,
+            due_time,
             ..self
         })
     }
@@ -173,18 +216,28 @@ pub struct NewTask {
     pub assignees: AssigneesInput,
 }
 
-pub fn today() -> NaiveDate {
-    Local::now().date_naive()
+/// Now, in local time: due dates and times are local.
+pub fn local_now() -> NaiveDateTime {
+    Local::now().naive_local()
+}
+
+/// When a task is due: its date and time, or the end of the day for a task
+/// with no time (from before due times).
+pub fn due_at(due_date: Option<&str>, due_time: Option<&str>) -> Option<NaiveDateTime> {
+    let day = NaiveDate::parse_from_str(due_date?, "%Y-%m-%d").ok()?;
+    match due_time.and_then(|t| NaiveTime::parse_from_str(t, "%H:%M").ok()) {
+        Some(t) => Some(day.and_time(t)),
+        None => day.succ_opt().map(|d| d.and_time(NaiveTime::MIN)),
+    }
 }
 
 pub fn effective_status(
     status: TaskStatus,
     due_date: Option<&str>,
-    today: NaiveDate,
+    due_time: Option<&str>,
+    now: NaiveDateTime,
 ) -> TaskStatus {
-    let overdue = due_date
-        .and_then(|d| NaiveDate::parse_from_str(d, "%Y-%m-%d").ok())
-        .is_some_and(|d| d < today);
+    let overdue = due_at(due_date, due_time).is_some_and(|due| now >= due);
     if overdue && status != TaskStatus::Closed {
         TaskStatus::Delayed
     } else {
@@ -206,14 +259,14 @@ pub(crate) async fn get_task(pool: &SqlitePool, id: &str) -> AppResult<Task> {
 
 pub async fn get(pool: &SqlitePool, id: &str) -> AppResult<TaskView> {
     let task = get_task(pool, id).await?;
-    Ok(assemble(pool, vec![task], today()).await?.remove(0))
+    Ok(assemble(pool, vec![task], local_now()).await?.remove(0))
 }
 
 /// Attaches assignees, updates and effective status to each task, in order.
 async fn assemble(
     pool: &SqlitePool,
     tasks: Vec<Task>,
-    today: NaiveDate,
+    now: NaiveDateTime,
 ) -> AppResult<Vec<TaskView>> {
     let Some(series_id) = tasks.first().map(|t| t.series_id.clone()) else {
         return Ok(vec![]);
@@ -234,6 +287,18 @@ async fn assemble(
     .bind(&series_id)
     .fetch_all(pool)
     .await?;
+    let steps: Vec<crate::domain::step::TaskStep> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "{} JOIN task t ON t.id = s.task_id
+         WHERE t.series_id = ? AND s.deleted_at IS NULL ORDER BY s.created_at",
+        crate::domain::step::SELECT
+    )))
+    .bind(&series_id)
+    .fetch_all(pool)
+    .await?;
+    let mut by_task_s: HashMap<String, Vec<crate::domain::step::TaskStep>> = HashMap::new();
+    for s in steps {
+        by_task_s.entry(s.task_id.clone()).or_default().push(s);
+    }
     let mut by_task_a: HashMap<String, Vec<TaskAssignee>> = HashMap::new();
     for a in assignees {
         by_task_a.entry(a.task_id.clone()).or_default().push(a);
@@ -266,7 +331,12 @@ async fn assemble(
     Ok(tasks
         .into_iter()
         .map(|task| TaskView {
-            effective_status: effective_status(task.status, task.due_date.as_deref(), today),
+            effective_status: effective_status(
+                task.status,
+                task.due_date.as_deref(),
+                task.due_time.as_deref(),
+                now,
+            ),
             assignees: by_task_a.remove(&task.id).unwrap_or_default(),
             teams: by_task_t.remove(&task.id).unwrap_or_default(),
             merged_count: merged.get(&task.id).copied().unwrap_or(0),
@@ -275,6 +345,7 @@ async fn assemble(
                 .as_ref()
                 .and_then(|id| keys.get(id).cloned()),
             updates: by_task_u.remove(&task.id).unwrap_or_default(),
+            steps: by_task_s.remove(&task.id).unwrap_or_default(),
             task,
         })
         .collect())
@@ -287,7 +358,7 @@ async fn assemble(
 pub async fn for_meeting(
     pool: &SqlitePool,
     m: &meeting::Meeting,
-    today: NaiveDate,
+    now: NaiveDateTime,
 ) -> AppResult<Vec<TaskView>> {
     let tasks: Vec<Task> = sqlx::query_as(
         "SELECT t.* FROM task t
@@ -308,7 +379,7 @@ pub async fn for_meeting(
     .bind(&m.scheduled_at)
     .fetch_all(pool)
     .await?;
-    assemble(pool, tasks, today).await
+    assemble(pool, tasks, now).await
 }
 
 /// Where a task key such as `HIG-0010` points: the task, its series, and the
@@ -354,7 +425,7 @@ pub async fn find_by_key(pool: &SqlitePool, key: &str) -> AppResult<TaskLink> {
 pub async fn open_in_series(
     pool: &SqlitePool,
     series_id: &str,
-    today: NaiveDate,
+    now: NaiveDateTime,
 ) -> AppResult<Vec<TaskView>> {
     let tasks: Vec<Task> = sqlx::query_as(
         "SELECT * FROM task WHERE series_id = ? AND deleted_at IS NULL AND status <> 'Closed'
@@ -363,7 +434,7 @@ pub async fn open_in_series(
     .bind(series_id)
     .fetch_all(pool)
     .await?;
-    assemble(pool, tasks, today).await
+    assemble(pool, tasks, now).await
 }
 
 pub async fn create(pool: &SqlitePool, meeting_id: &str, new: NewTask) -> AppResult<TaskView> {
@@ -430,9 +501,9 @@ pub(crate) async fn insert(
     sqlx::query(
         "INSERT INTO task (id, customer_id, series_id, created_in_meeting_id, task_seq,
                            task_key, title, description, severity, criticality, status,
-                           due_date, percent_complete, closed_at, created_at, updated_at)
+                           due_date, percent_complete, closed_at, created_at, updated_at, due_time)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13,
-                 CASE WHEN ?11 = 'Closed' THEN ?14 END, ?14, ?14)",
+                 CASE WHEN ?11 = 'Closed' THEN ?14 END, ?14, ?14, ?15)",
     )
     .bind(&id)
     .bind(&customer.id)
@@ -448,6 +519,7 @@ pub(crate) async fn insert(
     .bind(&input.due_date)
     .bind(percent_complete)
     .bind(now)
+    .bind(&input.due_time)
     .execute(&mut *conn)
     .await?;
     sync_assignees(conn, &id, assignees, now).await?;
@@ -460,7 +532,8 @@ pub async fn update(pool: &SqlitePool, id: &str, input: TaskInput) -> AppResult<
     sqlx::query(
         "UPDATE task SET title = ?1, description = ?2, severity = ?3, criticality = ?4,
                          status = ?5, due_date = ?6, updated_at = ?7,
-                         closed_at = CASE WHEN ?5 = 'Closed' THEN COALESCE(closed_at, ?7) END
+                         closed_at = CASE WHEN ?5 = 'Closed' THEN COALESCE(closed_at, ?7) END,
+                         due_time = ?9
          WHERE id = ?8",
     )
     .bind(&input.title)
@@ -471,6 +544,7 @@ pub async fn update(pool: &SqlitePool, id: &str, input: TaskInput) -> AppResult<
     .bind(&input.due_date)
     .bind(now())
     .bind(id)
+    .bind(&input.due_time)
     .execute(pool)
     .await?;
     get(pool, id).await
@@ -748,8 +822,9 @@ mod tests {
 
     #[test]
     fn delayed_when_past_due_and_not_closed() {
-        let today = date("2026-10-29");
-        let e = |s, d| effective_status(s, d, today);
+        // Tasks from before due times: due at the end of their day.
+        let now = date("2026-10-29").and_hms_opt(10, 0, 0).unwrap();
+        let e = |s, d| effective_status(s, d, None, now);
         assert_eq!(e(TaskStatus::Open, Some("2026-10-28")), TaskStatus::Delayed);
         assert_eq!(
             e(TaskStatus::Pending, Some("2026-10-28")),
@@ -761,6 +836,49 @@ mod tests {
             TaskStatus::Closed
         );
         assert_eq!(e(TaskStatus::InProgress, None), TaskStatus::InProgress);
+    }
+
+    #[test]
+    fn a_due_time_makes_it_late_once_that_time_passes() {
+        let at = |h, m| date("2026-10-29").and_hms_opt(h, m, 0).unwrap();
+        let e = |now| effective_status(TaskStatus::Open, Some("2026-10-29"), Some("09:00"), now);
+        assert_eq!(e(at(8, 59)), TaskStatus::Open);
+        assert_eq!(e(at(9, 0)), TaskStatus::Delayed);
+        assert_eq!(
+            due_at(Some("2026-10-29"), None),
+            Some(date("2026-10-30").and_hms_opt(0, 0, 0).unwrap())
+        );
+    }
+
+    #[test]
+    fn a_due_date_without_a_time_gets_the_default() {
+        let input = |date: &str, time: Option<&str>| TaskInput {
+            title: "Order switches".into(),
+            due_date: Some(date.into()),
+            due_time: time.map(Into::into),
+            ..Default::default()
+        };
+        let v = input("2026-11-05", None).validated().unwrap();
+        assert_eq!(v.due_time.as_deref(), Some("09:00"));
+        let v = input("2026-11-05", None).validated_with("8:30").unwrap();
+        assert_eq!(v.due_time.as_deref(), Some("08:30"));
+        let v = input("2026-11-05", Some("14:30")).validated().unwrap();
+        assert_eq!(v.due_time.as_deref(), Some("14:30"));
+        let v = input("2026-11-05 16:00", None).validated().unwrap();
+        assert_eq!(
+            (v.due_date.as_deref(), v.due_time.as_deref()),
+            (Some("2026-11-05"), Some("16:00"))
+        );
+        assert!(input("2026-11-05", Some("25:00")).validated().is_err());
+        // No date, no time.
+        let v = TaskInput {
+            title: "x".into(),
+            due_time: Some("10:00".into()),
+            ..Default::default()
+        }
+        .validated()
+        .unwrap();
+        assert_eq!(v.due_time, None);
     }
 
     #[test]
@@ -1069,7 +1187,7 @@ mod tests {
         let keys: Vec<_> = for_meeting(
             &pool,
             &meeting::get(&pool, &second.id).await.unwrap(),
-            today(),
+            local_now(),
         )
         .await
         .unwrap()
@@ -1083,7 +1201,7 @@ mod tests {
 
         // Looking back at the first meeting: tasks created later are not shown.
         let first = meeting::get(&pool, &first.id).await.unwrap();
-        let keys: Vec<_> = for_meeting(&pool, &first, today())
+        let keys: Vec<_> = for_meeting(&pool, &first, local_now())
             .await
             .unwrap()
             .into_iter()

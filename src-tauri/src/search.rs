@@ -41,7 +41,7 @@ pub struct Scope {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, FromRow)]
 pub struct Hit {
-    /// task | update | note | decision | summary | transcript
+    /// task | step | update | note | decision | summary | transcript
     pub kind: String,
     pub row_id: String,
     pub meeting_id: Option<String>,
@@ -110,7 +110,7 @@ pub async fn search(
 }
 
 const SCOPE_SQL: &str = "CASE ?3
-      WHEN 'meeting' THEN d.meeting_id = ?4
+      WHEN 'meeting' THEN m.id = ?4
       WHEN 'series' THEN s.id = ?4
       WHEN 'customer' THEN c.id = ?4
       ELSE 1 END";
@@ -130,13 +130,15 @@ async fn run(
                 snippet(search_fts, 0, char(1), char(2), '…', 24) AS snippet
          FROM search_fts
          JOIN search_doc d ON d.docid = search_fts.rowid
-         LEFT JOIN meeting m ON m.id = d.meeting_id AND m.deleted_at IS NULL
          LEFT JOIN task t ON t.id = d.task_id
+         -- A next step shows with the meeting its task came from.
+         LEFT JOIN meeting m ON m.id = coalesce(d.meeting_id, CASE WHEN d.kind = 'step' THEN t.created_in_meeting_id END)
+                            AND m.deleted_at IS NULL
          JOIN meeting_series s ON s.id = coalesce(t.series_id, m.series_id) AND s.deleted_at IS NULL
          JOIN customer c ON c.id = s.customer_id AND c.deleted_at IS NULL
          WHERE search_fts MATCH ?1
            AND (d.task_id IS NULL OR (t.deleted_at IS NULL AND t.merged_into_id IS NULL))
-           AND (d.kind = 'task' OR m.id IS NOT NULL)
+           AND (d.kind IN ('task', 'step') OR m.id IS NOT NULL)
            AND (?2 = '[]' OR d.kind IN (SELECT value FROM json_each(?2)))
            AND {SCOPE_SQL}
          ORDER BY bm25(search_fts), m.scheduled_at DESC

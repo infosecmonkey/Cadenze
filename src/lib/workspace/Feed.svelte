@@ -4,7 +4,7 @@
   import EmptyState from '../components/EmptyState.svelte';
   import Icon from '../components/Icon.svelte';
   import TaskBadge from '../components/TaskBadge.svelte';
-  import { formatDate, formatDateTime } from '../format';
+  import { formatDateTime, formatDue } from '../format';
   import type { FeedItem } from '../feed';
   import { taskStatusLabel, type TaskView } from '../types';
   import DecisionEditor from './DecisionEditor.svelte';
@@ -139,12 +139,16 @@
                 {#if t.criticality !== 'Medium'}<TaskBadge level={t.criticality} prefix="Crit" />{/if}
                 {#if primaryOwner(t)}<span>★ {primaryOwner(t)}</span>{:else if !t.teams?.length}<span class="text-subtle">Unassigned</span>{/if}
                 {#each t.teams ?? [] as id (id)}<span class="chip">{w.teamName(id)}</span>{/each}
-                {#if t.due_date}<span class={t.effective_status === 'Delayed' ? 'font-medium text-orange-700 dark:text-orange-300' : ''}>Due {formatDate(`${t.due_date}T12:00:00`)}</span>{/if}
+                {#if t.due_date}<span class={t.effective_status === 'Delayed' ? 'font-medium text-orange-700 dark:text-orange-300' : ''}>Due {formatDue(t.due_date, t.due_time)}</span>{/if}
                 {#if item.carriedOver}<span class="chip">Carried over</span>{/if}
                 {#if t.merged_into_key}<span class="chip">Merged into {t.merged_into_key}</span>{/if}
                 {#if t.merged_count}<span class="chip">{t.merged_count} merged in</span>{/if}
                 {#if item.updatedHere}<span class="chip">Updated</span>{/if}
                 {#if !open && t.updates.length}<span class="text-subtle">{t.updates.length} update{t.updates.length === 1 ? '' : 's'}</span>{/if}
+                {#if (t.steps ?? []).some((s) => !s.done && !s.converted_task_id)}
+                  {@const n = t.steps.filter((s) => !s.done && !s.converted_task_id).length}
+                  <span class="text-subtle">{n} next step{n === 1 ? '' : 's'}</span>
+                {/if}
               </div>
             {:else if item.kind === 'note'}
               <p class="text-sm whitespace-pre-wrap {open ? '' : 'line-clamp-2'}"><LinkedText text={item.note.body} onkey={(k) => void w.openTaskKey(k)} /></p>
@@ -175,7 +179,7 @@
                     </div></div>
                     <div><span class="text-xs text-subtle">Status</span><div>{taskStatusLabel(t.effective_status)}{t.effective_status !== t.status ? ` (set: ${taskStatusLabel(t.status)})` : ''}</div></div>
                     <div><span class="text-xs text-subtle">Severity / criticality</span><div>{t.severity} / {t.criticality}</div></div>
-                    <div><span class="text-xs text-subtle">Due</span><div>{t.due_date ? formatDate(`${t.due_date}T12:00:00`) : '—'}</div></div>
+                    <div><span class="text-xs text-subtle">Due</span><div>{t.due_date ? formatDue(t.due_date, t.due_time) : '—'}</div></div>
                   </div>
 
                   <div>

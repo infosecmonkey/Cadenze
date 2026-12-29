@@ -8,6 +8,7 @@
   import { formatDateTime } from '../format';
   import MinutesPreview from '../report/MinutesPreview.svelte';
   import ActionItemsDialog from '../report/ActionItemsDialog.svelte';
+  import ActionItemsPreview from '../report/ActionItemsPreview.svelte';
   import SendDialog from '../report/SendDialog.svelte';
   import TranscriptPanel from '../report/TranscriptPanel.svelte';
   import Modal from '../components/Modal.svelte';
@@ -263,6 +264,8 @@
           <p class="mb-4 text-xs text-muted">What the PDF will contain. Edit tasks, notes and decisions in the meeting; they show here right away.</p>
           <MinutesPreview m={minutes} />
         </section>
+
+        <ActionItemsPreview {meetingId} refresh={minutes} onsend={() => (actionsOpen = true)} />
       </div>
 
       <aside class="space-y-3" aria-label="Versions">

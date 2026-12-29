@@ -147,6 +147,12 @@ export const api = {
   editTaskUpdate: (id: string, body: string, percentComplete: number | null) =>
     invoke<TaskView>('edit_task_update', { id, body, percentComplete }),
   deleteTaskUpdate: (id: string) => invoke<TaskView>('delete_task_update', { id }),
+  addTaskStep: (taskId: string, body: string) => invoke<TaskView>('add_task_step', { taskId, body }),
+  editTaskStep: (id: string, body: string) => invoke<TaskView>('edit_task_step', { id, body }),
+  setTaskStepDone: (id: string, done: boolean) => invoke<TaskView>('set_task_step_done', { id, done }),
+  deleteTaskStep: (id: string) => invoke<TaskView>('delete_task_step', { id }),
+  convertTaskStep: (id: string, meetingId: string) =>
+    invoke<{ from: TaskView; created: TaskView }>('convert_task_step', { id, meetingId }),
 
   createNote: (meetingId: string, body: string) => invoke<Note>('create_note', { meetingId, body }),
   updateNote: (id: string, body: string) => invoke<Note>('update_note', { id, body }),
@@ -169,6 +175,7 @@ export const api = {
   revealReport: (id: string) => invoke<void>('reveal_report', { id }),
   sendReport: (id: string, request: SendRequest) => invoke<ReportView>('send_report', { id, request }),
   actionItems: (meetingId: string, scope: ActionScope) => invoke<ActionPerson[]>('action_items', { meetingId, scope }),
+  openActionItemsPdf: (meetingId: string, scope: ActionScope) => invoke<void>('open_action_items_pdf', { meetingId, scope }),
   actionItemsHistory: (meetingId: string) => invoke<ActionItemSent[]>('action_items_history', { meetingId }),
   sendActionItems: (
     meetingId: string,

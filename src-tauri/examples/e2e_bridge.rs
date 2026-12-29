@@ -17,7 +17,7 @@ use std::path::Path;
 use cadenze_lib::ai::Provider;
 use cadenze_lib::domain::{
     contact, customer, dashboard, decision, meeting, merge, nav, note, report as domain_report,
-    roll_call, series, task, team, workspace,
+    roll_call, series, step, task, team, workspace,
 };
 use cadenze_lib::error::{AppError, AppResult};
 use cadenze_lib::import::csv_import;
@@ -137,6 +137,11 @@ async fn dispatch(pool: &SqlitePool, profile: &Path, cmd: &str, a: &Value) -> Ap
             ok(task::edit_update(p, &s("id")?, s("body")?, arg(a, "percentComplete")?).await?)
         }
         "delete_task_update" => ok(task::delete_update(p, &s("id")?).await?),
+        "add_task_step" => ok(step::add(p, &s("taskId")?, s("body")?).await?),
+        "edit_task_step" => ok(step::edit(p, &s("id")?, s("body")?).await?),
+        "set_task_step_done" => ok(step::set_done(p, &s("id")?, arg(a, "done")?).await?),
+        "delete_task_step" => ok(step::delete(p, &s("id")?).await?),
+        "convert_task_step" => ok(step::convert(p, &s("id")?, &s("meetingId")?).await?),
         "create_note" => ok(note::create(p, &s("meetingId")?, arg(a, "body")?).await?),
         "update_note" => ok(note::update(p, &s("id")?, arg(a, "body")?).await?),
         "delete_note" => ok(note::delete(p, &s("id")?).await?),
@@ -272,6 +277,14 @@ async fn dispatch(pool: &SqlitePool, profile: &Path, cmd: &str, a: &Value) -> Ap
         "action_items" => ok(cadenze_lib::report::action_items::preview(
             p,
             &settings::load(profile)?,
+            &s("meetingId")?,
+            arg(a, "scope")?,
+        )
+        .await?),
+        // Written but not opened in tests; the path lets a test check it.
+        "open_action_items_pdf" => ok(cadenze_lib::report::action_items::write_pdf(
+            p,
+            profile,
             &s("meetingId")?,
             arg(a, "scope")?,
         )

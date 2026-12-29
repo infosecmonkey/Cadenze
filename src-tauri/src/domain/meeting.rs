@@ -466,7 +466,7 @@ mod tests {
         assert_eq!(made.name, "Firewall project");
         assert!(series::make_series(&pool, &s.id, input).await.is_err());
         let next = fixtures::meeting(&pool, &s.id, "2026-12-25T15:00:00Z").await;
-        let open = task::open_in_series(&pool, &next.series_id, task::today())
+        let open = task::open_in_series(&pool, &next.series_id, task::local_now())
             .await
             .unwrap();
         assert_eq!(open.len(), 1);

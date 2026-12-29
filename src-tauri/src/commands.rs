@@ -23,6 +23,7 @@ use crate::domain::roll_call::{self, RollCallEntry};
 use crate::domain::series::{
     self, MeetingSeries, SeriesContact, SeriesDistribution, SeriesInput, StakeholderInput,
 };
+use crate::domain::step;
 use crate::domain::task::{self, AssigneesInput, NewTask, TaskInput, TaskView};
 use crate::domain::team;
 use crate::domain::workspace::{self, Workspace};
@@ -422,6 +423,37 @@ pub async fn delete_task_update(state: S<'_>, id: String) -> AppResult<TaskView>
     task::delete_update(&state.pool, &id).await
 }
 
+// Next steps
+
+#[tauri::command]
+pub async fn add_task_step(state: S<'_>, task_id: String, body: String) -> AppResult<TaskView> {
+    step::add(&state.pool, &task_id, body).await
+}
+
+#[tauri::command]
+pub async fn edit_task_step(state: S<'_>, id: String, body: String) -> AppResult<TaskView> {
+    step::edit(&state.pool, &id, body).await
+}
+
+#[tauri::command]
+pub async fn set_task_step_done(state: S<'_>, id: String, done: bool) -> AppResult<TaskView> {
+    step::set_done(&state.pool, &id, done).await
+}
+
+#[tauri::command]
+pub async fn delete_task_step(state: S<'_>, id: String) -> AppResult<TaskView> {
+    step::delete(&state.pool, &id).await
+}
+
+#[tauri::command]
+pub async fn convert_task_step(
+    state: S<'_>,
+    id: String,
+    meeting_id: String,
+) -> AppResult<step::Converted> {
+    step::convert(&state.pool, &id, &meeting_id).await
+}
+
 // Notes
 
 #[tauri::command]
@@ -579,6 +611,20 @@ pub async fn action_items(
 ) -> AppResult<Vec<action_items::Person>> {
     let s = settings::load(&state.profile_dir)?;
     action_items::preview(&state.pool, &s, &meeting_id, scope).await
+}
+
+/// Writes everyone's action items to a PDF and opens it.
+#[tauri::command]
+pub async fn open_action_items_pdf(
+    app: AppHandle,
+    state: S<'_>,
+    meeting_id: String,
+    scope: action_items::Scope,
+) -> AppResult<()> {
+    let path = action_items::write_pdf(&state.pool, &state.profile_dir, &meeting_id, scope).await?;
+    app.opener()
+        .open_path(path.to_string_lossy(), None::<String>)
+        .map_err(opener_error)
 }
 
 #[tauri::command]

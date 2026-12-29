@@ -68,6 +68,17 @@ pub struct ReportView {
 /// `{CustomerShort}_{SeriesName}_{YYYY-MM-DD}_Minutes_v{n}.pdf`, with the
 /// series name reduced to letters, digits and hyphens so it is safe everywhere.
 pub fn file_name(short_code: &str, series_name: &str, date_iso: &str, version: i64) -> String {
+    let series = slug(series_name);
+    format!("{short_code}_{series}_{date_iso}_Minutes_v{version}.pdf")
+}
+
+/// `{CustomerShort}_{SeriesName}_{YYYY-MM-DD}_Action-Items.pdf`.
+pub fn action_items_file_name(short_code: &str, series_name: &str, date_iso: &str) -> String {
+    let series = slug(series_name);
+    format!("{short_code}_{series}_{date_iso}_Action-Items.pdf")
+}
+
+fn slug(series_name: &str) -> String {
     let mut series = String::new();
     for word in series_name.split(|c: char| !c.is_alphanumeric()) {
         if word.is_empty() {
@@ -81,7 +92,7 @@ pub fn file_name(short_code: &str, series_name: &str, date_iso: &str, version: i
     if series.is_empty() {
         series.push_str("Series");
     }
-    format!("{short_code}_{series}_{date_iso}_Minutes_v{version}.pdf")
+    series
 }
 
 fn view(report: MinutesReport, distributions: Vec<Distribution>) -> ReportView {

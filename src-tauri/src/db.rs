@@ -76,6 +76,7 @@ mod tests {
         "series_distribution",
         "task",
         "task_assignee",
+        "task_step",
         "task_team",
         "task_update",
         "team",
