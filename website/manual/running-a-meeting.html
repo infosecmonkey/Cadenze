@@ -55,7 +55,7 @@
 </ul>
 <p><strong>Enter</strong> saves. <strong>Shift+Enter</strong> saves and opens the full editor. See <a href="tasks-notes-decisions.html">Tasks, notes and decisions</a> for what each holds.</p>
 <h2 id="chat-search-earlier-meetings"><a class="anchor" href="#chat-search-earlier-meetings">Chat: search earlier meetings</a></h2>
-<p><strong>Chat</strong> in the header (or <strong>/</strong>) opens a panel on the right. Type a word or two to search this meeting and earlier ones:</p>
+<p><strong>Chat</strong> in the header (or <strong>/</strong>) opens a panel on the right. Type a word or two to search this meeting and earlier ones, or ask a question (see <a href="#asking-a-question">Asking a question</a> below):</p>
 <ul>
 <li>tasks and their updates</li>
 <li>notes and decisions</li>
@@ -65,13 +65,30 @@
 <p>Results appear as you type, grouped by meeting, newest first, with the matching words highlighted. Words match their start, so <em>device</em> also finds <em>devices</em>. Task keys like <em>ACME-0042</em> and numbers like <em>340</em> work too.</p>
 <ul>
 <li><strong>Where to look:</strong> this meeting, this series (the default), the whole customer, or all customers. A one-off meeting starts with the customer.</li>
-<li><strong>Filters:</strong> Tasks, Notes, Decisions, Summaries, Transcripts. With none picked, everything is searched.</li>
+<li><strong>Filters:</strong> Tasks, Notes, Decisions, Summaries, Transcripts, Manual. With none picked, everything is searched.</li>
+<li><strong>From the manual:</strong> sections of this manual that match are listed under the results, so &quot;how do I resend the minutes&quot; finds its answer. Clicking one opens it in Help.</li>
 <li><strong>Opening a result:</strong> click it, or press <strong>↓</strong> from the box and then <strong>Enter</strong>. A transcript result opens the Minutes page with the cursor on that line.</li>
 <li>If no passage has every word you typed, the panel says so and shows the passages with some of them.</li>
 <li>Transcripts are searchable once they&#39;re saved. A meeting that was recorded but not transcribed yet is listed under the results, so you can transcribe it.</li>
 <li><strong>Esc</strong> closes the panel.</li>
 </ul>
-<p>The search index stays on this Mac and is built from your data, including what arrives through sync. Nothing is sent anywhere.</p>
+<p>The search index stays on this Mac and is built from your data, including what arrives through sync. Searching sends nothing anywhere.</p>
+<h3 id="asking-a-question"><a class="anchor" href="#asking-a-question">Asking a question</a></h3>
+<p>Pick a model under <strong>Answer with</strong>, type a question such as <em>How many devices did they say they had?</em>, and press <strong>Enter</strong>. The answer appears above the search results, with numbered sources: click a number, or a source under the answer, to open it.</p>
+<ul>
+<li><strong>How it works:</strong> Cadenze searches first, then the model reads only the dozen or so passages found (from your meetings and from this manual) and answers from them. It cites each fact; a citation of anything it wasn&#39;t given is removed. When the passages don&#39;t answer the question, it says <em>Not found in these meetings</em>, and the search results are still there to look through.</li>
+<li><strong>Better search words:</strong> a local model first suggests other words for what you asked (for example <em>firewalls</em> for <em>devices</em>), so passages that say it differently are found too.</li>
+<li><strong>Follow-ups</strong> keep the conversation and the scope. <strong>New conversation</strong> starts over. Nothing is saved: closing the panel forgets it.</li>
+<li><strong>Which model:</strong><ul>
+<li><strong>Search only:</strong> no model; just the results.</li>
+<li><strong>Ollama (this Mac)</strong> is picked when it&#39;s set up, and nothing leaves your computer. A 3–4B model answers in a few seconds; a 7–9B model is better at follow-ups and at saying when something isn&#39;t there.</li>
+<li><strong>Ollama on your remote machine</strong> can run a bigger model, over your private network.</li>
+<li><strong>A cloud provider</strong> (Claude, OpenAI, Gemini, Azure OpenAI) gets your question and the passages found, only when you press Enter with it picked, and it&#39;s picked again each time you open Chat. <strong>See what will be sent</strong> shows exactly that text first. If Ollama runs on this Mac, it still picks the search words, so the question doesn&#39;t go out first on its own.</li>
+</ul>
+</li>
+<li>Models are set up in <a href="settings.html">Settings → AI</a>; the prompt is there too, as <strong>Chat question prompt</strong>.</li>
+<li>Counting tasks (&quot;how many tasks are open?&quot;) is best left to the series <strong>Dashboard</strong>, which is exact; the panel links to it.</li>
+</ul>
 <h2 id="record"><a class="anchor" href="#record">Record</a></h2>
 <p><strong>Record</strong> in the header records the meeting while it runs. The first time in a series, Cadenze reminds you to tell everyone they&#39;re being recorded (some places require everyone&#39;s consent). See <a href="recording-and-transcripts.html">Recording and transcripts</a>.</p>
 <h2 id="stop"><a class="anchor" href="#stop">Stop</a></h2>

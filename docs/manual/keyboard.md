@@ -6,7 +6,7 @@ Press **?** in the app for this list. On Windows and Linux, use Ctrl where macOS
 
 | Where | Keys |
 |---|---|
-| Anywhere | **Cmd+K** command palette, **?** shortcut help |
+| Anywhere | **Cmd+K** command palette, **?** shortcut help, **Cmd+?** or **F1** Help (the manual, at this screen) |
 | Meeting | **T** task, **N** note, **D** decision, **U** update the selected task, **J** / **K** select, **E** expand, **Shift+E** expand all, **Enter** edit in place, **R** roll call, **/** chat (search), **Esc** close the editor |
 | Entry bar | **Enter** save, **Shift+Enter** save and open its editor (a new line in notes), **Tab** to % complete |
 | Pickers | type to search, **Enter** add (the first person is primary), **Backspace** remove the last |

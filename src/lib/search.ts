@@ -1,4 +1,4 @@
-import type { SearchHit, SearchKind } from './types';
+import type { SearchFilterKind, SearchHit, SearchKind } from './types';
 
 const MARK_START = String.fromCharCode(1);
 const MARK_END = String.fromCharCode(2);
@@ -103,10 +103,28 @@ export const KIND_LABEL: Record<SearchKind, string> = {
 };
 
 /** The filter chips, and the kinds each one searches. */
-export const FILTERS: { id: string; label: string; kinds: SearchKind[] }[] = [
+export const FILTERS: { id: string; label: string; kinds: SearchFilterKind[] }[] = [
   { id: 'tasks', label: 'Tasks', kinds: ['task', 'step', 'update'] },
   { id: 'notes', label: 'Notes', kinds: ['note'] },
   { id: 'decisions', label: 'Decisions', kinds: ['decision'] },
   { id: 'summaries', label: 'Summaries', kinds: ['summary'] },
   { id: 'transcripts', label: 'Transcripts', kinds: ['transcript'] },
+  { id: 'manual', label: 'Manual', kinds: ['help'] },
 ];
+
+/** An answer's text split at its citations, `[2]` → { cite: 2 }. */
+export function answerParts(text: string): { text: string; cite?: number }[] {
+  const parts: { text: string; cite?: number }[] = [];
+  const re = /\[(\d+)\]/g;
+  let last = 0;
+  for (let m = re.exec(text); m; m = re.exec(text)) {
+    if (m.index > last) parts.push({ text: text.slice(last, m.index) });
+    parts.push({ text: m[0], cite: Number(m[1]) });
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) parts.push({ text: text.slice(last) });
+  return parts;
+}
+
+/** Questions about task counts, which the dashboard answers exactly. */
+export const isTaskCount = (q: string) => /\bhow many\b.*\b(tasks?|action items?)\b|\b(count|number) of (open |closed )?(tasks|action items)\b/i.test(q);

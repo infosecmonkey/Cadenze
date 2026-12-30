@@ -34,6 +34,8 @@
   let keys = $state<Record<Provider, boolean> | null>(null);
   let keyDraft = $state<Record<string, string>>({});
   let modelTimer: ReturnType<typeof setInterval> | undefined;
+  // Mirrors ask::DEFAULT_TEMPLATE's placeholders.
+  const ASK_PLACEHOLDERS = '{question} {passages} {conversation} {today}';
   // Mirrors ai::DEFAULT_TEMPLATE's placeholders, for the hint text.
   const PLACEHOLDERS = '{meeting} {attendees} {decisions} {tasks} {notes} {transcript}';
   const MODEL_FIELDS: { provider: Provider; field: 'anthropic_model' | 'openai_model' | 'gemini_model' | 'azure_deployment'; hint: string }[] = [
@@ -347,6 +349,16 @@
           </div>
           <textarea id="set-prompt" class="input min-h-48 font-mono text-xs" bind:value={form.ai.prompt_template} placeholder="Leave empty and save to restore the default"></textarea>
           <p class="mt-1.5 text-xs text-subtle">Placeholders: {PLACEHOLDERS}</p>
+        </div>
+        <div>
+          <div class="flex items-center justify-between">
+            <label class="label" for="set-ask-prompt">Chat question prompt</label>
+            <button type="button" class="text-xs text-accent hover:underline" onclick={() => form && (form.ai.ask_template = '')}>Reset to default</button>
+          </div>
+          <textarea id="set-ask-prompt" class="input min-h-40 font-mono text-xs" bind:value={form.ai.ask_template} placeholder="Leave empty and save to restore the default"></textarea>
+          <p class="mt-1.5 text-xs text-subtle">
+            Used when you ask a question in Chat. Placeholders: {ASK_PLACEHOLDERS}. Only the passages search finds are sent, never whole meetings.
+          </p>
         </div>
       </section>
 

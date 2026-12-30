@@ -1,4 +1,5 @@
 pub mod ai;
+pub mod ask;
 pub mod audio;
 pub mod backup;
 pub mod bundle;
@@ -7,6 +8,7 @@ pub mod db;
 pub mod domain;
 pub mod error;
 pub mod fluidvoice;
+pub mod help;
 pub mod import;
 pub mod jobs;
 pub mod legacy;
@@ -207,6 +209,11 @@ pub fn run() {
             commands::backup_now,
             commands::recording_here,
             commands::search,
+            commands::ask,
+            commands::ask_preview,
+            commands::help_pages,
+            commands::help_page,
+            commands::open_link,
             commands::sync_status,
             commands::sync_set_up,
             commands::sync_join,

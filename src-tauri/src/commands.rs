@@ -552,6 +552,63 @@ pub async fn search(
     crate::search::search(&state.pool, &query, &scope, &kinds, crate::search::LIMIT).await
 }
 
+/// Asks a model about what search finds (docs/design/meeting-chat.md).
+#[tauri::command]
+pub async fn ask(
+    state: S<'_>,
+    question: String,
+    scope: crate::search::Scope,
+    provider: Provider,
+    history: Vec<crate::ask::Turn>,
+    terms: Option<Vec<String>>,
+) -> AppResult<crate::ask::Answer> {
+    let s = settings::load(&state.profile_dir)?;
+    crate::ask::ask(
+        &state.pool,
+        &s,
+        provider,
+        &question,
+        &scope,
+        &history,
+        terms,
+    )
+    .await
+}
+
+/// What [`ask`] would send, without sending it.
+#[tauri::command]
+pub async fn ask_preview(
+    state: S<'_>,
+    question: String,
+    scope: crate::search::Scope,
+    provider: Provider,
+    history: Vec<crate::ask::Turn>,
+) -> AppResult<crate::ask::Prepared> {
+    let s = settings::load(&state.profile_dir)?;
+    crate::ask::prepare(&state.pool, &s, provider, &question, &scope, &history, None).await
+}
+
+#[tauri::command]
+pub fn help_pages() -> Vec<crate::help::PageInfo> {
+    crate::help::pages()
+}
+
+#[tauri::command]
+pub fn help_page(stem: String) -> AppResult<&'static str> {
+    crate::help::page(&stem)
+}
+
+/// Opens a web link from the manual in the browser.
+#[tauri::command]
+pub async fn open_link(app: AppHandle, url: String) -> AppResult<()> {
+    if !(url.starts_with("https://") || url.starts_with("http://")) {
+        return Err(AppError::Validation("Only web links can be opened".into()));
+    }
+    app.opener()
+        .open_url(url, None::<String>)
+        .map_err(opener_error)
+}
+
 #[tauri::command]
 pub async fn generate_report(state: S<'_>, meeting_id: String) -> AppResult<ReportView> {
     report::generate(&state.pool, &state.profile_dir, &meeting_id).await

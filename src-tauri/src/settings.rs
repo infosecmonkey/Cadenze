@@ -89,6 +89,8 @@ pub struct AiSettings {
     pub azure_deployment: String,
     /// Placeholders: {meeting} {attendees} {decisions} {tasks} {notes} {transcript}
     pub prompt_template: String,
+    /// Asking in Chat. Placeholders: {question} {passages} {conversation} {today}
+    pub ask_template: String,
 }
 
 impl Default for AiSettings {
@@ -106,6 +108,7 @@ impl Default for AiSettings {
             azure_endpoint: String::new(),
             azure_deployment: String::new(),
             prompt_template: crate::ai::DEFAULT_TEMPLATE.into(),
+            ask_template: crate::ask::DEFAULT_TEMPLATE.into(),
         }
     }
 }
@@ -264,6 +267,9 @@ pub fn save(profile: &Path, settings: &Settings) -> AppResult<Settings> {
     crate::transcribe::model(&s.transcription.model)?;
     // A 0-minute countdown would stop meetings with no warning.
     s.meeting.countdown_minutes = s.meeting.countdown_minutes.clamp(1, 60);
+    if s.ai.ask_template.trim().is_empty() {
+        s.ai.ask_template = crate::ask::DEFAULT_TEMPLATE.into();
+    }
     if s.ai.prompt_template.trim().is_empty() {
         s.ai.prompt_template = crate::ai::DEFAULT_TEMPLATE.into();
     }

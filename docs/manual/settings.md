@@ -9,7 +9,7 @@ Open **Settings** from the bottom of the sidebar.
 | **You** | Your name, email and **Your company**, which names your side of every meeting |
 | **Minutes email** | The subject and message used when sending minutes, with placeholders `{customer}`, `{series}`, `{title}` and `{date}` |
 | **SMTP (optional)** | A mail server for sending minutes directly. The password is kept in the system keychain |
-| **AI summaries** | Providers, API keys and models for [AI summaries](ai-summaries.md) |
+| **AI summaries** | Providers, API keys and models for [AI summaries](ai-summaries.md) and for asking questions in [Chat](running-a-meeting.md#asking-a-question); the summary prompt and the **Chat question prompt** |
 | **Tasks** | The default due time a task gets when you pick a due date (9:00 AM to start with) |
 | **Meetings left running** | How long a running meeting can be idle before Cadenze asks "Still in the meeting?" (0 = never) |
 | **Transcription** | The engine (Whisper or MacWhisper), Whisper models, system audio on macOS, and FluidVoice's port. See [Recording and transcripts](recording-and-transcripts.md) |

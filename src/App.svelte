@@ -3,6 +3,8 @@
   import { fade } from 'svelte/transition';
   import CommandPalette from './lib/components/CommandPalette.svelte';
   import HelpOverlay from './lib/components/HelpOverlay.svelte';
+  import HelpPanel from './lib/components/HelpPanel.svelte';
+  import { help } from './lib/help.svelte';
   import IdleGuard from './lib/components/IdleGuard.svelte';
   import BundleImportDialog from './lib/import/BundleImportDialog.svelte';
   import Modal from './lib/components/Modal.svelte';
@@ -78,7 +80,11 @@
   });
 
   function onkeydown(e: KeyboardEvent) {
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+    if (e.key === 'F1' || ((e.metaKey || e.ctrlKey) && (e.key === '?' || (e.shiftKey && e.key === '/')))) {
+      e.preventDefault();
+      palette.helpOpen = false;
+      help.toggle();
+    } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault();
       palette.helpOpen = false;
       palette.open = !palette.open;
@@ -118,6 +124,7 @@
       </div>
     {/key}
   </main>
+  {#if help.open}<HelpPanel />{/if}
 </div>
 
 <CustomerForm

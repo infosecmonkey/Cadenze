@@ -2,6 +2,8 @@
   import { onMount, tick } from 'svelte';
   import { nav } from '../state.svelte';
   import { syncWatch } from '../sync.svelte';
+  import { help } from '../help.svelte';
+  import { MOD } from '../keys';
   import { treeKeyAction, treeKeyFor, visibleNodes, type VisibleNode } from '../tree';
   import logoDark from '../../assets/brand/logo-dark.svg';
   import logoLight from '../../assets/brand/logo-light.svg';
@@ -167,6 +169,14 @@
       onclick={() => nav.go({ kind: 'settings' })}
     >
       <Icon name="gear" size={15} /> Settings
+    </button>
+    <button
+      class="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] {help.open ? 'bg-surface font-medium text-fg' : 'text-muted hover:bg-surface/60 hover:text-fg'}"
+      onclick={() => help.toggle()}
+      aria-pressed={help.open}
+      title="The manual, open at this screen ({MOD}?)"
+    >
+      <Icon name="help" size={15} /> Help
     </button>
   </div>
   <div class="px-5 py-3 text-[11px] text-subtle">

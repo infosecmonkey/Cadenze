@@ -19,6 +19,7 @@ export const SHORTCUTS: ShortcutGroup[] = [
       { keys: [MOD, 'K'], label: 'Command palette: jump anywhere, run any action' },
       { keys: ['⌥', 'A'], label: 'In the palette: this customer only, or all customers' },
       { keys: ['?'], label: 'Show this help' },
+      { keys: [MOD, '?'], label: 'Help: the manual, open at this screen (also F1)' },
     ],
   },
   {

@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, SqlitePool};
 
 use crate::error::AppResult;
+use crate::help::{self, HelpHit};
 use crate::speakers;
 
 /// Results shown for one search.
@@ -59,6 +60,9 @@ pub struct Hit {
     pub at_s: Option<i64>,
     /// The matching words, between [`MARK_START`] and [`MARK_END`].
     pub snippet: String,
+    /// The whole passage, for a model to read; not sent to the screen.
+    #[serde(skip)]
+    pub body: String,
 }
 
 /// A meeting in scope with a recording but no transcript yet.
@@ -75,9 +79,15 @@ pub struct Results {
     /// No passage had every word, so these have some of them.
     pub loose: bool,
     pub untranscribed: Vec<Untranscribed>,
+    /// Manual sections that match, for questions about Cadenze itself.
+    pub help: Vec<HelpHit>,
 }
 
-/// Searches `scope` for `query`, in the given kinds (all when empty).
+/// Manual sections shown with each search.
+pub const HELP_LIMIT: i64 = 3;
+
+/// Searches `scope` for `query`, in the given kinds (all when empty). The
+/// kind `help` is the manual, which every scope includes.
 pub async fn search(
     pool: &SqlitePool,
     query: &str,
@@ -87,26 +97,36 @@ pub async fn search(
 ) -> AppResult<Results> {
     refresh(pool).await?;
     let untranscribed = untranscribed(pool, scope).await?;
-    let Some(strict) = fts_query(query, false) else {
-        return Ok(Results {
-            hits: vec![],
-            loose: false,
-            untranscribed,
-        });
-    };
-    let mut hits = run(pool, &strict, scope, kinds, limit).await?;
-    let mut loose = false;
-    if hits.is_empty()
-        && let Some(any) = fts_query(query, true).filter(|q| *q != strict)
-    {
-        hits = run(pool, &any, scope, kinds, limit).await?;
-        loose = !hits.is_empty();
-    }
-    Ok(Results {
-        hits,
-        loose,
+    let mut out = Results {
+        hits: vec![],
+        loose: false,
         untranscribed,
-    })
+        help: vec![],
+    };
+    let Some(strict) = fts_query(query, false) else {
+        return Ok(out);
+    };
+    let any = fts_query(query, true).filter(|q| *q != strict);
+    let want_help = kinds.is_empty() || kinds.iter().any(|k| k == "help");
+    let rows: Vec<String> = kinds.iter().filter(|k| *k != "help").cloned().collect();
+    if kinds.is_empty() || !rows.is_empty() {
+        out.hits = run(pool, &strict, scope, &rows, limit).await?;
+        if out.hits.is_empty()
+            && let Some(any) = &any
+        {
+            out.hits = run(pool, any, scope, &rows, limit).await?;
+            out.loose = !out.hits.is_empty();
+        }
+    }
+    if want_help {
+        out.help = help::search(pool, &strict, HELP_LIMIT).await?;
+        if out.help.is_empty()
+            && let Some(any) = &any
+        {
+            out.help = help::search(pool, any, HELP_LIMIT).await?;
+        }
+    }
+    Ok(out)
 }
 
 const SCOPE_SQL: &str = "CASE ?3
@@ -115,7 +135,7 @@ const SCOPE_SQL: &str = "CASE ?3
       WHEN 'customer' THEN c.id = ?4
       ELSE 1 END";
 
-async fn run(
+pub(crate) async fn run(
     pool: &SqlitePool,
     fts: &str,
     scope: &Scope,
@@ -127,7 +147,7 @@ async fn run(
                 m.scheduled_at AS meeting_at, t.id AS task_id, t.task_key, t.title AS task_title,
                 s.id AS series_id, s.name AS series_name, s.one_off, c.id AS customer_id,
                 c.name AS customer_name, d.at_s,
-                snippet(search_fts, 0, char(1), char(2), '…', 24) AS snippet
+                snippet(search_fts, 0, char(1), char(2), '…', 24) AS snippet, d.body
          FROM search_fts
          JOIN search_doc d ON d.docid = search_fts.rowid
          LEFT JOIN task t ON t.id = d.task_id

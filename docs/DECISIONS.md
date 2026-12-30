@@ -618,3 +618,19 @@ Two questions from Phase 1 got no answer, so I used the safer default for each. 
 - **The new task is created in the meeting you're in** (it must be the same series), so it shows in that meeting's feed and minutes as new.
 - **Merging moves open steps** to the task merged into. Done and converted steps stay with the merged-away task, in its history.
 - **Open steps go out with action items** and are searchable.
+
+## Help panel: the manual inside the app (2026-12-29)
+
+- **What:** **Help** in the sidebar, **Cmd+?** or **F1** opens the user manual (`docs/manual`) in a panel beside the screen, at that screen's page (`helpFor` in `src/lib/help.ts`), or a more specific one while a task or Chat is open. Moving to another screen moves Help with it.
+- **One source:** the pages are built into the binary with `include_str!` (`src-tauri/src/help.rs`) and rendered with `marked`, which moved from a dev to a runtime dependency (it was already used for the website). The manual is the app's own text, so it's rendered as HTML; links to other pages stay in the panel and web links open in the browser (`open_link`, http(s) only).
+- **Search:** sections (split at `##` and `###`) go in an FTS5 table, `search_help` (migration 0022), rebuilt when the built-in manual's hash differs from the one indexed. It's local derived data like the meeting index. Chat's search shows matching sections under the results ("From the manual"), so application questions are answered too.
+
+## Asking in Chat (2026-12-29)
+
+- **What:** phase 2 of `docs/design/meeting-chat.md`. `src-tauri/src/ask.rs`: search words from a model, a search in the chosen scope (up to 9 meeting passages plus manual sections, 12 at most), a prompt with only those passages, and the answer with its citations checked: a number that isn't a passage is removed.
+- **Search words come from a local or private model.** When the answer is from a cloud provider, Ollama on this Mac (if set up) still picks the search words, so the question never goes to the cloud on its own first; without Ollama the question's own words are used. **See what will be sent** returns the search words too, and asking after it reuses them, so what was shown is exactly what's sent.
+- **A cloud model is never remembered** as the Chat choice; only Search only or Ollama is. Picking a cloud provider is a choice made each time Chat opens, as the design's "chosen per question" asks.
+- **No streaming yet.** Answers are short and the providers' streaming formats differ; the panel shows "Thinking…" with a Stop button that discards the answer. Streaming can be added to `ai::send` later without changing the panel's flow.
+- **Tuned requests:** temperature 0.1 for Ollama, effort low and 4,000 output tokens for Claude. The prompt is editable in Settings → AI (**Chat question prompt**, `ai.ask_template`).
+- **Nothing is stored:** questions and answers live in the open panel only.
+- **Chat stays in the meeting for now.** The design's open question about Chat on the customer and series pages is left for later; Help covers every screen.

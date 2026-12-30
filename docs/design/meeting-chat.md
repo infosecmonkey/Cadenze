@@ -1,6 +1,6 @@
 # Design: search and ask, inside a meeting
 
-Status: **phase 1 (search) built, 2026-12-29.** Phase 2 (ask) next.
+Status: **phases 1 (search) and 2 (ask) built, 2026-12-29**, with the user manual searchable and shown in a Help panel. Phase 3 (embeddings) only if needed. Where phase 2 differs from this design, see DECISIONS.md, "Asking in Chat".
 
 ## 1. Goal
 

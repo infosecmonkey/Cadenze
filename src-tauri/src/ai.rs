@@ -570,9 +570,18 @@ fn parse_tags(body: &Value) -> Vec<OllamaModel> {
 }
 
 pub async fn send(p: Provider, req: Request, model: &str) -> AppResult<Reply> {
+    // Long transcripts plus thinking can take a while.
+    send_timeout(p, req, model, std::time::Duration::from_secs(600)).await
+}
+
+pub async fn send_timeout(
+    p: Provider,
+    req: Request,
+    model: &str,
+    timeout: std::time::Duration,
+) -> AppResult<Reply> {
     let client = reqwest::Client::builder()
-        // Long transcripts plus thinking can take a while.
-        .timeout(std::time::Duration::from_secs(600))
+        .timeout(timeout)
         .build()
         .map_err(|e| AppError::Validation(e.to_string()))?;
     let mut attempt = 0;

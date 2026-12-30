@@ -10,6 +10,7 @@
   import { formatDateTime } from '../format';
   import { isPlainShortcut } from '../keys';
   import { palette } from '../palette.svelte';
+  import { help } from '../help.svelte';
   import { nav, toast } from '../state.svelte';
   import Feed from '../workspace/Feed.svelte';
   import FilterBar from '../workspace/FilterBar.svelte';
@@ -177,6 +178,13 @@
     toast.success('Meeting deleted');
     nav.go(one_off ? { kind: 'customer', customerId: customer_id } : { kind: 'meetings', seriesId });
   }
+
+  // Help, while Chat is open, starts at Chat.
+  $effect(() => {
+    if (!chatOpen) return;
+    help.context = { page: 'running-a-meeting', heading: 'Chat: search earlier meetings' };
+    return () => (help.context = null);
+  });
 </script>
 
 <svelte:window {onkeydown} />

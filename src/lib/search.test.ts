@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clock, firstMark, groupHits, snippetParts, transcriptOffset } from './search';
+import { answerParts, clock, firstMark, groupHits, isTaskCount, snippetParts, transcriptOffset } from './search';
 import type { SearchHit } from './types';
 
 const hit = (over: Partial<SearchHit>): SearchHit => ({
@@ -57,5 +57,17 @@ describe('search helpers', () => {
   it('formats times', () => {
     expect(clock(65)).toBe('1:05');
     expect(clock(3610)).toBe('1:00:10');
+  });
+});
+
+describe('answers', () => {
+  it('splits an answer at its citations', () => {
+    expect(answerParts('They run 340 [1][3].')).toEqual([{ text: 'They run 340 ' }, { text: '[1]', cite: 1 }, { text: '[3]', cite: 3 }, { text: '.' }]);
+    expect(answerParts('Not found in these meetings.')).toEqual([{ text: 'Not found in these meetings.' }]);
+  });
+  it('spots questions about task counts', () => {
+    expect(isTaskCount('How many tasks are still open?')).toBe(true);
+    expect(isTaskCount('number of closed tasks')).toBe(true);
+    expect(isTaskCount('How many devices do they have?')).toBe(false);
   });
 });

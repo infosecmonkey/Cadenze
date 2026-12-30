@@ -8,6 +8,7 @@
 - **Main area:** whatever you opened: home, a customer, a series, a meeting, the minutes or Settings.
 - **Command palette:** press **Cmd+K** (Ctrl+K on Windows and Linux) to jump anywhere or run a command by name, such as "New task" or "Import tasks or notes from CSV".
 - **Shortcut help:** press **?** for every keyboard shortcut.
+- **Help:** **Help** at the bottom of the sidebar (or **Cmd+?**, or **F1**) opens this manual beside what you're doing, at the page for that screen. Search it from the box at the top; it works offline.
 
 ## Try it with sample data
 

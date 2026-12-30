@@ -177,6 +177,30 @@ async fn dispatch(pool: &SqlitePool, profile: &Path, cmd: &str, a: &Value) -> Ap
             cadenze_lib::search::LIMIT,
         )
         .await?),
+        "ask" => ok(cadenze_lib::ask::ask(
+            p,
+            &settings::load(profile)?,
+            arg::<Provider>(a, "provider")?,
+            &s("question")?,
+            &arg(a, "scope")?,
+            &arg::<Vec<cadenze_lib::ask::Turn>>(a, "history")?,
+            arg::<Option<Vec<String>>>(a, "terms").unwrap_or(None),
+        )
+        .await?),
+        "ask_preview" => ok(cadenze_lib::ask::prepare(
+            p,
+            &settings::load(profile)?,
+            arg::<Provider>(a, "provider")?,
+            &s("question")?,
+            &arg(a, "scope")?,
+            &arg::<Vec<cadenze_lib::ask::Turn>>(a, "history")?,
+            None,
+        )
+        .await?),
+        "help_pages" => ok(cadenze_lib::help::pages()),
+        "help_page" => ok(cadenze_lib::help::page(&s("stem")?)?),
+        // Nothing opens a browser in tests.
+        "open_link" => ok(()),
         "generate_report" => ok(report::generate(p, profile, &s("meetingId")?).await?),
         // Nothing to open in a headless test run.
         "open_report" | "reveal_report" => ok(()),

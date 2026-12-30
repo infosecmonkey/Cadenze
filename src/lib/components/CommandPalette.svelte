@@ -1,6 +1,8 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import { fuzzyFilter } from '../fuzzy';
+  import { help } from '../help.svelte';
+  import { MOD } from '../keys';
   import { palette, type PaletteCommand } from '../palette.svelte';
   import { api } from '../api';
   import { nav, toast } from '../state.svelte';
@@ -50,6 +52,7 @@
     { id: 'import-bundle', group: 'Actions', label: 'Import a Cadenze bundle (from a colleague)', run: () => (palette.importOpen = true) },
     { id: 'backup-now', group: 'Actions', label: 'Back up now', run: () => void backupNow() },
     { id: 'help', group: 'Help', label: 'Keyboard shortcuts', hint: '?', run: () => (palette.helpOpen = true) },
+    { id: 'manual', group: 'Help', label: 'Help for this screen (the manual)', hint: `${MOD}?`, run: () => help.show() },
     { id: 'home', group: 'Go to', label: 'Home', run: () => nav.go({ kind: 'home' }) },
     { id: 'settings', group: 'Go to', label: 'Settings', run: () => nav.go({ kind: 'settings' }) },
     ...navCommands,

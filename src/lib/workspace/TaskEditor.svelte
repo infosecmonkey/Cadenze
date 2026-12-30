@@ -5,6 +5,7 @@
   import { api } from '../api';
   import { Autosave } from '../autosave.svelte';
   import { formatDateTime } from '../format';
+  import { help } from '../help.svelte';
   import { toast } from '../state.svelte';
   import { errorMessage, LEVELS, TASK_STATUSES, taskInput, type MergedItem, type TaskInput, type TaskView } from '../types';
   import InlineEditor from './InlineEditor.svelte';
@@ -195,6 +196,10 @@
       void tick().then(() => document.getElementById(`te-tab-${tab}-${task.id}`)?.focus());
     }
   }
+
+  // Help, while a task is open, starts at tasks.
+  help.context = { page: 'tasks-notes-decisions', heading: 'Tasks' };
+  onDestroy(() => (help.context = null));
 </script>
 
 <InlineEditor kind="task" heading={task.task_key} saveState={save.state} onclose={close} ondelete={() => w.deleteTask(task.id)}>

@@ -601,6 +601,8 @@ export interface AiSettings {
   azure_endpoint: string;
   azure_deployment: string;
   prompt_template: string;
+  /** Asking in Chat. Placeholders: {question} {passages} {conversation} {today} */
+  ask_template: string;
 }
 
 export type TranscriptionEngine = 'Whisper' | 'MacWhisper';
@@ -830,4 +832,53 @@ export interface SearchResults {
   /** No passage had every word; these have some of them. */
   loose: boolean;
   untranscribed: { meeting_id: string; title: string; scheduled_at: string }[];
+  /** Manual sections that match. */
+  help: HelpHit[];
+}
+
+/** What a search can be narrowed to: kinds of rows, and the manual. */
+export type SearchFilterKind = SearchKind | 'help';
+
+/** A section of the user manual that matched. */
+export interface HelpHit {
+  page: string;
+  page_title: string;
+  heading: string;
+  /** Matching words between \u0001 and \u0002. */
+  snippet: string;
+}
+
+export interface HelpPage {
+  stem: string;
+  title: string;
+  group: string;
+}
+
+/** An earlier question in Chat, for follow-ups. */
+export interface AskTurn {
+  question: string;
+  answer: string;
+}
+
+/** A numbered passage the model was given. */
+export interface AskSource {
+  n: number;
+  hit: SearchHit | null;
+  help: HelpHit | null;
+}
+
+export interface AskAnswer {
+  /** Cites only passages that exist, as [n]. */
+  text: string;
+  not_found: boolean;
+  sources: AskSource[];
+  cited: number[];
+  terms: string[];
+  model: string;
+}
+
+export interface AskPrepared {
+  prompt: string;
+  terms: string[];
+  sources: AskSource[];
 }
