@@ -29,6 +29,7 @@
       <span></span><span></span><span></span>
     </button>
     <nav class="nav-links">
+      <a href="#new">What's new</a>
       <a href="#how">How it works</a>
       <a href="#features">Features</a>
       <a href="#download">Download</a>
@@ -45,6 +46,7 @@
   <section class="hero">
     <div class="wrap hero-grid">
       <div class="hero-copy">
+        <a class="new-pill" href="#new"><b>New in 0.4.0</b> Ask your meetings, built-in Help <span aria-hidden="true">&rarr;</span></a>
         <p class="eyebrow">Free &amp; open source &middot; macOS &middot; Windows &middot; Linux</p>
         <h1>Run the meeting.<br><span class="grad-text">Follow up on every task.</span></h1>
         <p class="lede">Cadenze runs your recurring and one-off customer meetings: roll call, tasks, notes and decisions as people talk, then a transcript, a summary and PDF minutes in the inbox of everyone who should have them. Open tasks carry into the next meeting, so nothing gets lost between calls.</p>
@@ -128,6 +130,46 @@
     </div>
   </section>
 
+  <!-- WHAT'S NEW -->
+  <section class="section" id="new">
+    <div class="wrap">
+      <p class="eyebrow">New in 0.4.0</p>
+      <h2>Ask your meetings. <span class="grad-text">Get the answer with its source.</span></h2>
+      <p class="section-lede">"How many devices did they say they had?" Cadenze searches every task, note, decision, summary and transcript, then answers in a sentence with numbered sources you can open. A small model running on your own computer is enough.</p>
+      <div class="new-grid">
+        <article class="feat">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8"/><path d="M8 13h5"/></svg></div>
+          <h3>Chat: search and ask</h3>
+          <p>Press <kbd>/</kbd> in a meeting. Search this meeting, the series, the customer or everything as you type, or ask a question. Use Ollama on your computer, Ollama on your own server, or a cloud model, and see what will be sent first. <a href="manual/running-a-meeting.html">More</a></p>
+        </article>
+        <article class="feat">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></div>
+          <h3>Help, built in</h3>
+          <p>Press <kbd>F1</kbd> and the manual opens beside your work at the page for that screen. It's searchable and works offline, and Chat answers "how do I&hellip;" questions from it too. <a href="manual/getting-started.html">More</a></p>
+        </article>
+        <article class="feat">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div>
+          <h3>Due times</h3>
+          <p>A due date can have a time. A task turns Delayed once that time passes. If you don't give a time, it's 9:00 AM, and you can change that default in Settings. <a href="manual/tasks-notes-decisions.html">More</a></p>
+        </article>
+        <article class="feat">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 6h10"/><path d="M11 12h10"/><path d="M11 18h10"/><path d="m3 6 1.5 1.5L7 5"/><path d="m3 12 1.5 1.5L7 11"/><path d="M3 18h4"/></svg></div>
+          <h3>Next steps</h3>
+          <p>Each task has a checklist of next steps. Any step can become a task of its own, linked back to the one it came from. <a href="manual/tasks-notes-decisions.html">More</a></p>
+        </article>
+        <article class="feat">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg></div>
+          <h3>Action items you can show</h3>
+          <p>See each person's open action items on the Minutes page. Open one PDF of everyone's to share on screen or print, or send each person their own list. <a href="manual/minutes-and-sending.html">More</a></p>
+        </article>
+        <article class="feat new-more">
+          <h3>Updating?</h3>
+          <p>Cadenze offers 0.4.0 the next time you open it. If you sync between Macs, update each one. <a href="https://github.com/infosecmonkey/Cadenze/releases/tag/v0.4.0" rel="noopener">Release notes</a></p>
+        </article>
+      </div>
+    </div>
+  </section>
+
   <!-- HOW -->
   <section class="section" id="how">
     <div class="wrap">
@@ -179,7 +221,7 @@
         <article class="feat">
           <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div>
           <h3>Tasks with a memory</h3>
-          <p>Keys, owners, teams, severity, due dates and a timeline of updates from every meeting they came up in. Duplicates merge cleanly. <a href="manual/tasks-notes-decisions.html">More</a></p>
+          <p>Keys, owners, teams, severity, due dates and times, next steps, and a timeline of updates from every meeting they came up in. Duplicates merge cleanly. <a href="manual/tasks-notes-decisions.html">More</a></p>
         </article>
         <article class="feat">
           <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg></div>
@@ -195,6 +237,21 @@
           <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/></svg></div>
           <h3>Minutes people actually get</h3>
           <p>A clean PDF, sent as an Outlook draft or over SMTP. Every send is logged per person, so "I never got it" takes one click to fix. <a href="manual/minutes-and-sending.html">More</a></p>
+        </article>
+        <article class="feat">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8"/><path d="M8 13h5"/></svg></div>
+          <h3>Chat with your meetings</h3>
+          <p>Search every task, note, decision and transcript, or ask a question and get a short answer with sources you can open. Works with a small local model. <a href="manual/running-a-meeting.html">More</a></p>
+        </article>
+        <article class="feat">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></div>
+          <h3>Help beside you</h3>
+          <p>The full manual is built in. Press F1 and it opens at the page for the screen you're on. Searchable and offline. <a href="manual/getting-started.html">More</a></p>
+        </article>
+        <article class="feat">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-15-6.7L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 15 6.7l3-2.7"/><path d="M16 16h5v5"/></svg></div>
+          <h3>Sync between your computers</h3>
+          <p>Keep your Macs in step through a small server you run yourself. Everything is encrypted before it leaves, and the server can't read it. <a href="manual/sync.html">More</a></p>
         </article>
       </div>
     </div>
